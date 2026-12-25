@@ -6,13 +6,6 @@
   <meta name="theme-color" content="#05070d">
   <title>ПК Мастер 3D — симулятор сборки ПК</title>
   <link rel="stylesheet" href="css/style.css">
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "./vendor/three.module.js"
-    }
-  }
-  </script>
 </head>
 <body>
   <div id="scene"></div>
@@ -22,6 +15,7 @@
     <span id="logo">🛠 ПК МАСТЕР <b>3D</b></span>
     <span class="chip money">💰 ∞</span>
     <span class="chip" id="fpsChip">🖥 — FPS</span>
+    <span class="chip" id="modChip" style="display:none">📦 Модели…</span>
     <button id="soundBtn" class="icon-btn" title="Звук">🔊</button>
     <button id="viewBtn" class="icon-btn" title="Камера">👁</button>
     <button id="glassBtn" class="icon-btn" title="Стекло корпуса">🪟</button>
@@ -29,19 +23,19 @@
 
   <!-- Нижние кнопки (мобильные) -->
   <button id="catToggle" class="fab left">📦<small>Детали</small></button>
-  <button id="panelToggle" class="fab right">🧰<small>Тесты</small></button>
+  <button id="panelToggle" class="fab right">🧰<small>Меню</small></button>
 
   <!-- Каталог комплектующих -->
   <aside id="catalog">
     <div class="panel-head">
-      <span>📦 Комплектующие</span>
+      <span>📦 Комплектующие (76 шт)</span>
       <span class="inf">💰 ∞ · всё бесплатно</span>
     </div>
     <div id="catTabs"></div>
     <div id="catList"></div>
   </aside>
 
-  <!-- Сборка / тесты -->
+  <!-- Сборка / тесты / заказы -->
   <aside id="panel">
     <div class="panel-head">
       <span>🧰 Мастерская</span>
@@ -49,6 +43,7 @@
     <div class="ptabs">
       <button class="ptab active" data-t="build">🔧 Сборка</button>
       <button class="ptab" data-t="tests">📊 Тесты FPS</button>
+      <button class="ptab" data-t="orders">📋 Заказы</button>
     </div>
     <div class="panel-body">
       <div id="tabBuild">
@@ -62,6 +57,15 @@
         <button id="benchBtn">🔥 ПРОГНАТЬ ТЕСТ В 3D</button>
         <div id="benchInfo"></div>
       </div>
+      <div id="tabOrders" style="display:none">
+        <div class="rep-badge" id="repBadge">🧑‍🎓 СТАЖЁР</div>
+        <div id="ordCard"></div>
+        <div id="ordPreview"></div>
+        <div id="ordFails"></div>
+        <button id="ordAccept" class="ord-btn">✅ СДАТЬ ЗАКАЗ</button>
+        <button id="ordSkip" class="ord-btn ghost">🔄 Другой заказ</button>
+        <div class="ord-hint">💡 Собирай ПК под требования клиента: правильная материнка под проц, подходящая память, мощный БП и FPS не ниже цели!</div>
+      </div>
     </div>
   </aside>
 
@@ -73,6 +77,7 @@
     <div class="load-title">ПК МАСТЕР 3D</div>
     <div id="loadBarWrap"><div id="loadBar"></div></div>
     <div id="loadText">Загрузка...</div>
+    <div id="loadErr"></div>
   </div>
 
   <!-- Стартовый экран -->
@@ -80,14 +85,15 @@
     <div class="start-card">
       <div class="start-emoji">🖥️⚡</div>
       <h1>ПК МАСТЕР <span>3D</span></h1>
-      <p class="start-sub">Симулятор сборки компьютера с реалистичной графикой</p>
+      <p class="start-sub">Реалистичный симулятор сборки ПК — 76 комплектующих!</p>
       <ul class="start-list">
-        <li>🧠 Настоящие процессоры Intel и AMD — сокеты, ядра, TDP</li>
-        <li>🎮 Реальные видеокарты от GT 710 до RTX 5090</li>
+        <li>🧠 Настоящие процы Intel и AMD: от Pentium до i9-14900K и 7950X3D</li>
+        <li>🎮 От GT 710 до RTX 5090 — 18 видеокарт с VRAM и TDP</li>
+        <li>🧬 DDR3, DDR4 и DDR5 — память обязана подходить к плате!</li>
+        <li>📋 Заказы клиентов: правильно подбери материнку, проц, БП и ОЗУ</li>
         <li>📊 Игра сама считает FPS в GTA 5, GTA VI, CS 2, GreenTech RP и RMRP</li>
-        <li>🍎 Показывает узкое место: проц тормозит или видюха</li>
+        <li>🧊 Реальные 3D-модели деталей (GLB) + съёмное стекло корпуса</li>
         <li>💰 Без ограничений в деньгах — собирай мечту!</li>
-        <li>🔥 Стресс-тест 3D-сцены покажет FPS твоего телефона</li>
       </ul>
       <button id="startBtn">🚀 НАЧАТЬ СБОРКУ</button>
       <p class="start-hint">Вращай сцену пальцем / мышью, щипок — зум</p>
