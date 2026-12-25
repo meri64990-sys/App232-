@@ -63,7 +63,9 @@ jobs:
             echo "--- секция What went wrong ---"
             grep -A8 "What went wrong" /tmp/build.log | head -30 || true
             echo "--- ключевые ошибки (в аннотациях) ---"
-            grep -E -i "error:|exception|failure|what went wrong|cordovaerror|Execution failed" /tmp/build.log | tail -10 | cut -c1-300 | while IFS= read -r line; do echo "::error::$line"; done || true
+            { grep -E -i "error:|exception|what went wrong|Execution failed|Cause:|Could not|Unsupported" /tmp/build.log | tail -8 | cut -c1-300;
+              grep -A4 "What went wrong" /tmp/build.log | tail -5 | cut -c1-300;
+              grep -A3 "FAILURE: Build failed" /tmp/build.log | tail -4 | cut -c1-300; } | sort -u | while IFS= read -r line; do echo "::error::$line"; done || true
             exit 1
           }
 
