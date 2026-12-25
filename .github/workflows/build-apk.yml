@@ -40,9 +40,11 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" > /dev/null
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --list_installed
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" > /dev/null
+          echo "=== build-tools ==="
+          ls "$ANDROID_HOME/build-tools/"
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || { echo "::error::build-tools 35.0.0 missing!"; find "$ANDROID_HOME" -maxdepth 2 | head -40; exit 1; }
 
       - name: Install Cordova
         run: npm install -g cordova
@@ -51,7 +53,10 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Add Android platform
-        run: cordova platform add android
+        run: |
+          cordova platform add android
+          echo "sdk.dir=$ANDROID_HOME" > platforms/android/local.properties
+          cat platforms/android/local.properties
 
       - name: Build Android APK (debug)
         run: |
