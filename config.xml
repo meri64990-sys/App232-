@@ -9,10 +9,6 @@
         <preference name="AndroidLaunchMode" value="singleTop" />
         <preference name="android:minSdkVersion" value="24" />
         <preference name="AndroidWindowSplashScreenBackground" value="#05070d" />
-        <!-- Полноэкранный режим без чёрных полос на вырезах и с статус-баром -->
-        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
-            <application android:layoutInDisplayCutoutMode="shortEdges" />
-        </edit-config>
     </platform>
     <preference name="webviewbounce" value="false" />
     <preference name="DisallowOverscroll" value="true" />
