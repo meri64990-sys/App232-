@@ -502,3 +502,17 @@ html, body {
   margin-top: 8px;
   word-break: break-word;
 }
+
+.reset-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,93,93,.45);
+  background: rgba(255,93,93,.1);
+  color: #ff8a8a;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+.reset-btn:active { transform: scale(.97); }

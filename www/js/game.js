@@ -25,6 +25,8 @@ const state = {
   lastErrors: [],
   rep: 0,            // репутация за выполненные заказы
   order: null,       // текущий заказ клиента
+  postUntil: 0,      // BIOS POST-анимация на мониторе
+  theme: 0,          // RGB-тема подсветки
 };
 
 let scene, camera, renderer, controls, clock;
@@ -34,6 +36,8 @@ const fans = [];
 let ramStrips = [];
 let dust, stressMesh = null;
 let mixers = [];
+let neonStrips = [];     // неоновые полосы (тема меняет цвет)
+let signMat = null;      // вывеска (мерцание)
 const animFly = [];     // анимация установки деталей
 const flashFx = [];     // неоновые вспышки при установке
 let benchFrames = 0, benchStart = 0, hudFrames = 0, hudTime = performance.now();
@@ -217,6 +221,7 @@ function buildRoom() {
   );
   sign.position.set(0.2, 7.6, -6.5);
   scene.add(sign);
+  signMat = sign.material;
 
   for (const sx of [-13, 13]) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(26, 14), new THREE.MeshStandardMaterial({ color: 0x0a0d13, roughness: 0.95 }));
@@ -227,6 +232,7 @@ function buildRoom() {
     const strip = new THREE.Mesh(new THREE.BoxGeometry(26, 0.03, 0.09), M.neonCyan());
     strip.position.set(0, 0.03, z);
     scene.add(strip);
+    neonStrips.push(strip.material);
   }
   // полка на стене (декор: феррари, бумбокс)
   const shelf = box(7.2, 0.14, 1.5, M.wood());
@@ -376,8 +382,31 @@ function cloneTemplate(key) {
   return c;
 }
 
-// калибровка клона: масштаб + повороты + постановка в точку (центр bbox)
-function placeGlb(key, pos, rot, targetSize) {
+// брендовые цвета деталей — у каждой модели свой узнаваемый окрас
+function brandTint(name) {
+  const n = name || '';
+  if (n.includes('NVIDIA')) return 0x76b900;
+  if (n.includes('Radeon')) return 0xe33535;
+  if (n.includes('Arc')) return 0x0068b5;
+  if (n.includes('Intel')) return 0x0071c5;
+  if (n.includes('AMD')) return 0xd64545;
+  if (n.includes('Kingston')) return 0x2f6fd6;
+  if (n.includes('Corsair')) return 0xffd100;
+  if (n.includes('G.Skill')) return 0xd64545;
+  if (n.includes('Crucial')) return 0x35b558;
+  if (n.includes('Samsung')) return 0x3f7fbf;
+  if (n.includes('WD')) return 0x4a6fbf;
+  if (n.includes('Seagate')) return 0x2f9e44;
+  if (n.includes('Hynix')) return 0xe07b2f;
+  if (n.includes('Titanium')) return 0x9aa3b5;
+  if (n.includes('Platinum')) return 0xc7ccd8;
+  if (n.includes('Gold')) return 0xd4af37;
+  if (n.includes('Bronze')) return 0xa97142;
+  return 0x4a5568;
+}
+
+// калибровка клона: масштаб + повороты + постановка в точку (центр bbox) + окраска
+function placeGlb(key, pos, rot, targetSize, tint) {
   const c = cloneTemplate(key);
   if (!c) return null;
   if (rot.rx) c.rotation.x = rot.rx;
@@ -392,6 +421,21 @@ function placeGlb(key, pos, rot, targetSize) {
   const b2 = new THREE.Box3().setFromObject(c);
   const ctr = b2.getCenter(new THREE.Vector3());
   c.position.set(pos[0] - ctr.x, pos[1] - ctr.y, pos[2] - ctr.z);
+  // каждая деталь окрашивается в бренд — модели визуально различаются
+  if (tint !== undefined && tint !== null) {
+    const tintCol = new THREE.Color(tint);
+    c.traverse((o) => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        o.material = mats.map((mt) => {
+          const m2 = mt.clone();
+          m2.color = m2.color.clone().lerp(tintCol, 0.45);
+          return m2;
+        });
+        if (Array.isArray(o.material)) o.material = o.material; // массив ок
+      }
+    });
+  }
   c.userData.isGlbClone = true;
   glbClones.push(c);
   return c;
@@ -429,7 +473,8 @@ function rebuildPC(newSlot) {
   // ---- материнская плата ----
   if (B.mobo) {
     const grp = grpOf('mobo');
-    const glb = placeGlb('mobo', [moboX + 0.05, 2.85, -0.05], { rz: -Math.PI / 2 }, 2.8);
+    const moboTint = /A320|H110|H310|H410|H510|H610|A620|B250|B450|B460|B550|B660|B760|B650/.test(B.mobo.name) ? 0x3d3425 : 0x1a2f45;
+    const glb = placeGlb('mobo', [moboX + 0.05, 2.85, -0.05], { rz: -Math.PI / 2 }, 2.8, moboTint);
     if (glb) grp.add(glb);
     else {
       const mobo = box(0.1, 2.95, 2.75, M.pcb());
@@ -456,7 +501,7 @@ function rebuildPC(newSlot) {
   // ---- процессор + кулер ----
   if (B.cpu) {
     const grp = grpOf('cpu');
-    const cpuGlb = placeGlb('cpu', [moboX + 0.09, 3.32, -0.5], { rz: -Math.PI / 2 }, 0.34);
+    const cpuGlb = placeGlb('cpu', [moboX + 0.09, 3.32, -0.5], { rz: -Math.PI / 2 }, 0.34, brandTint(B.cpu.name));
     if (cpuGlb) grp.add(cpuGlb);
     else {
       const ihs = box(0.34, 0.05, 0.34, M.alu());
@@ -464,8 +509,8 @@ function rebuildPC(newSlot) {
       grp.add(ihs);
     }
     // башенный кулер (GLB или процедурный)
-    const towerBig = B.cpu.score > 70;
-    const coolGlb = placeGlb('cooler', [moboX + 0.62, 3.35, -0.5], { rz: -Math.PI / 2 }, towerBig ? 1.25 : 1.0);
+    const towerBig = B.cpu.tdp > 150;
+    const coolGlb = placeGlb('cooler', [moboX + 0.62, 3.35, -0.5], { rz: -Math.PI / 2 }, towerBig ? 1.3 : 1.0, brandTint(B.cpu.name));
     if (coolGlb) {
       grp.add(coolGlb);
       const coolerFan = makeFan(towerBig ? 0.36 : 0.3, 'x');
@@ -514,7 +559,7 @@ function rebuildPC(newSlot) {
     const grp = grpOf('ram');
     const nSlots = 4;
     for (let i = 0; i < Math.min(B.ram.sticks, nSlots); i++) {
-      const stickGlb = placeGlb('ram', [moboX + 0.12, 3.3, 0.15 + i * 0.22], { ry: Math.PI / 2 }, 1.35);
+      const stickGlb = placeGlb('ram', [moboX + 0.12, 3.3, 0.15 + i * 0.22], { ry: Math.PI / 2 }, 1.35, brandTint(B.ram.name));
       if (stickGlb) grp.add(stickGlb);
       else {
         const stick = box(0.055, 1.4, 0.1, B.ram.type === 'DDR3' ? M.green() : (B.ram.type === 'DDR5' ? M.steel() : M.black()));
@@ -552,7 +597,7 @@ function rebuildPC(newSlot) {
     const gLen = B.gpu.score > 90 ? 2.7 : B.gpu.score > 70 ? 2.3 : B.gpu.score > 40 ? 1.8 : B.gpu.score > 20 ? 1.4 : 1.1;
     const gH = B.gpu.score > 90 ? 0.62 : 0.5;
     const gY = 2.25;
-    const gpuGlb = placeGlb('gpu', [moboX + 0.72, gY, 0.25], { ry: Math.PI / 2 }, gLen);
+    const gpuGlb = placeGlb('gpu', [moboX + 0.72, gY, 0.25], { ry: Math.PI / 2 }, gLen, brandTint(B.gpu.name));
     if (gpuGlb) grp.add(gpuGlb);
     else {
       const body = box(1.15, gH, gLen, M.steel());
@@ -588,7 +633,7 @@ function rebuildPC(newSlot) {
   // ---- блок питания ----
   if (B.psu) {
     const grp = grpOf('psu');
-    const psuGlb = placeGlb('psu', [0, 0.45, 0.55], {}, 2.0);
+    const psuGlb = placeGlb('psu', [0, 0.45, 0.55], {}, 2.0, brandTint(B.psu.cert === '—' ? '' : B.psu.cert));
     if (psuGlb) grp.add(psuGlb);
     else {
       const psu = box(2.1, 0.62, 1.9, M.black());
@@ -619,7 +664,7 @@ function rebuildPC(newSlot) {
   if (B.ssd) {
     const grp = grpOf('ssd');
     if (B.ssd.type === 'nvme') {
-      const ssdGlb = placeGlb('ssd', [moboX + 0.1, 2.15, 0.5], { rz: -Math.PI / 2 }, 0.8);
+      const ssdGlb = placeGlb('ssd', [moboX + 0.1, 2.15, 0.5], { rz: -Math.PI / 2 }, 0.8, brandTint(B.ssd.name));
       if (ssdGlb) grp.add(ssdGlb);
       else {
         const m2 = box(0.04, 0.8, 0.24, M.pcb());
@@ -738,6 +783,35 @@ function drawMonitor() {
   const W = 640, H = 400;
   const now = performance.now();
   g.fillStyle = '#0a0e18'; g.fillRect(0, 0, W, H);
+
+  // BIOS POST-анимация при полной совместимой сборке
+  if (now < state.postUntil && state.postUntil) {
+    const B = state.build;
+    const step = Math.floor((state.postUntil - now) / 300); // сколько строк осталось показать
+    g.fillStyle = '#0b1c3d'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e8eefc'; g.font = 'bold 26px monospace';
+    g.fillText('PC MASTER BIOS v2.2', 40, 60);
+    g.font = '18px monospace';
+    const lines = [
+      `CPU  : ${B.cpu ? B.cpu.name : '---'} ........ OK`,
+      `GPU  : ${B.gpu ? B.gpu.vram + 'GB ' + B.gpu.vramType : '---'} ....... OK`,
+      `MOBO : ${B.mobo ? B.mobo.socket : '---'} ....... OK`,
+      `RAM  : ${B.ram ? B.ram.gb + 'GB ' + B.ram.type + ' ' + B.ram.freq + 'MHz' : '---'} OK`,
+      `PSU  : ${B.psu ? B.psu.watts + 'W' : '---'} W .......... OK`,
+      `SSD  : ${B.ssd ? (B.ssd.type === 'hdd' ? 'HDD' : B.ssd.type === 'sata' ? 'SATA' : 'NVMe') : '---'} ........ OK`,
+    ];
+    let y = 105;
+    for (let i = 0; i < Math.min(6, step + 1); i++) {
+      g.fillStyle = '#9fd0ff'; g.fillText(lines[i], 40, y);
+      y += 32;
+    }
+    if (step >= 5) {
+      g.fillStyle = '#5dff8f'; g.font = 'bold 20px monospace';
+      g.fillText('ALL CHECKS PASSED ✓  BOOTING...', 40, y + 10);
+    }
+    monitorTex.needsUpdate = true;
+    return;
+  }
 
   if (now < state.bsodUntil) {
     g.fillStyle = '#0a5bd3'; g.fillRect(0, 0, W, H);
@@ -955,7 +1029,7 @@ function animate() {
     f.glow.emissiveIntensity = 1.2 + (load / 100) * 1.8 + Math.sin(t * 6) * 0.2;
   }
   if (ramStrips.length) {
-    const hue = (t * 0.12) % 1;
+    const hue = (t * 0.12 + state.theme * 0.25) % 1;
     const col = new THREE.Color().setHSL(hue, 1, 0.55);
     for (const m of ramStrips) { m.emissive.copy(col); m.color.copy(col); }
   }
@@ -1012,8 +1086,41 @@ function animate() {
     glassAngle += (glassTarget - glassAngle) * Math.min(1, dt * 5);
     glassPivot.rotation.y = glassAngle;
   }
+  // конфетти
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.t += dt;
+    c.vy -= dt * 4.5;
+    c.mesh.position.x += c.vx * dt;
+    c.mesh.position.y += c.vy * dt;
+    c.mesh.position.z += c.vz * dt;
+    c.mesh.rotation.x += c.rx * dt;
+    c.mesh.rotation.z += c.rz * dt;
+    c.mesh.material.opacity = Math.max(0, 1 - c.t / 2.6);
+    if (c.t > 2.6 || c.mesh.position.y < 0.05) {
+      scene.remove(c.mesh);
+      c.mesh.geometry.dispose(); c.mesh.material.dispose();
+      confetti.splice(i, 1);
+    }
+  }
+  // интро-облёт камеры вокруг комнаты
+  if (state.introT > 0) {
+    state.introT -= dt;
+    const k = 7 - state.introT; // 0..7
+    const ang = 0.6 + k * 0.4;
+    const r = 13 - k * 0.75;
+    const tt = controls.target;
+    camera.position.set(tt.x + Math.cos(ang) * r, 4.0 + Math.sin(k * 0.7) * 0.6, tt.z + Math.sin(ang) * r);
+    camera.lookAt(tt);
+    if (state.introT <= 0) controls.enabled = true;
+  }
+  // мерцание вывески
+  if (signMat) {
+    const flick = 0.88 + Math.sin(t * 3.1) * 0.05 + Math.sin(t * 13.7) * 0.04;
+    signMat.color.setScalar(Math.random() < 0.01 ? 0.55 : flick);
+  }
   mixers.forEach((m) => m.update(dt));
-  tickCam(dt);
+  if (state.introT <= 0) tickCam(dt);
   controls.update();
   renderer.render(scene, camera);
 
@@ -1095,6 +1202,15 @@ function installPart(slot, part) {
   renderBuild();
   renderTests();
   renderOrders();
+  saveBuild();
+  // BIOS POST-анимация, когда сборка полная и совместимая
+  const allIn = Object.values(state.build).every(Boolean);
+  const ok = checkBuild(state.build).errors.length === 0;
+  if (allIn && ok) {
+    state.postUntil = performance.now() + 2400;
+    sfx.click();
+    drawMonitor();
+  }
 }
 
 function removePart(slot) {
@@ -1106,6 +1222,137 @@ function removePart(slot) {
   renderBuild();
   renderTests();
   renderOrders();
+  saveBuild();
+}
+
+// ---------------- автосохранение ----------------
+const SAVE_KEY = 'pcmaster3d_save_v2';
+function saveBuild() {
+  try {
+    const ids = {};
+    for (const k of Object.keys(state.build)) ids[k] = state.build[k] ? state.build[k].id : null;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ids, rep: state.rep }));
+  } catch (e) { /* приватный режим — не критично */ }
+}
+function loadBuild() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    for (const cat of CATALOG) {
+      const id = data.ids && data.ids[cat.slot];
+      if (id) {
+        const part = cat.list.find((p) => p.id === id);
+        if (part) state.build[cat.slot] = part;
+      }
+    }
+    if (typeof data.rep === 'number') state.rep = data.rep;
+  } catch (e) { /* битый сейв — игнорируем */ }
+}
+function resetBuild() {
+  for (const k of Object.keys(state.build)) state.build[k] = null;
+  state.rep = 0;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* пусто */ }
+  sfx.click();
+  recalc();
+  rebuildPC(null);
+  renderCatalog();
+  renderBuild();
+  renderTests();
+  renderOrders();
+  toast('🗑 Сборка сброшена', 'info');
+}
+
+// ---------------- автосборка под заказ ----------------
+function autoBuild() {
+  const o = state.order;
+  if (!o) return;
+  const cpus = [...CATALOG[0].list].sort((a, b) => b.score - a.score);
+  const gpus = [...CATALOG[1].list].sort((a, b) => b.score - a.score);
+  const rams = [...CATALOG[2].list].sort((a, b) => (b.gb >= o.ramGb ? b.mult : -1) - (a.gb >= o.ramGb ? a.mult : -1));
+  const mobos = [...CATALOG[4].list];
+  const psus = [...CATALOG[5].list].sort((a, b) => b.watts - a.watts);
+  const ssds = [...CATALOG[3].list].filter((s) => s.type === 'nvme').sort((a, b) => b.mult - a.mult);
+
+  let chosen = null;
+  for (const cpu of cpus) {
+    if (o.cpuBrand && !cpu.name.includes(o.cpuBrand)) continue;
+    for (const ram of rams) {
+      if (ram.gb < o.ramGb) break;
+      const mobo = mobos.find((m) => m.socket === cpu.socket && m.ramType === ram.type);
+      if (!mobo) continue;
+      chosen = { cpu, ram, mobo };
+      break;
+    }
+    if (chosen) break;
+  }
+  if (!chosen) { toast('❌ Нет совместимых CPU+RAM для этого заказа', 'bad'); return; }
+
+  let gpu = null;
+  for (const g of gpus) {
+    if (o.gpuBrand && !g.name.includes(o.gpuBrand)) continue;
+    gpu = g;
+    break;
+  }
+  if (!gpu) { toast('❌ Нет видеокарты нужного бренда', 'bad'); return; }
+
+  const needWatts = Math.round((chosen.cpu.tdp + gpu.tdp + 80) * 1.18);
+  const psu = psus.reverse().find((p) => p.watts >= Math.max(needWatts, o.psuMin || 0)) ||
+              psus.find((p) => p.watts >= Math.max(needWatts, o.psuMin || 0)) ||
+              psus[psus.length - 1];
+  const ssd = ssds[0] || CATALOG[3].list[0];
+
+  state.build.cpu = chosen.cpu;
+  state.build.ram = chosen.ram;
+  state.build.mobo = chosen.mobo;
+  state.build.gpu = gpu;
+  state.build.psu = psu;
+  state.build.ssd = ssd;
+
+  sfx.cash();
+  recalc();
+  rebuildPC('gpu');
+  renderCatalog();
+  renderBuild();
+  renderTests();
+  renderOrders();
+  saveBuild();
+  const r = state.results[o.game.id];
+  toast(`🤖 Автосборка: ${chosen.cpu.name.split(' ').slice(0, 3).join(' ')} + ${gpu.name.replace('NVIDIA GeForce ', '').replace('AMD Radeon ', '')} · ${r ? r.fps + ' FPS в ' + o.game.name : ''}`, 'ok');
+  flyCam([-3.6, 4.6, 5.0], [-6.3, 3.4, 0.6]);
+}
+
+// ---------------- RGB-темы ----------------
+const THEMES = [
+  { name: 'Циан', glow: 0x00e5ff },
+  { name: 'Зелёный', glow: 0x5dff8f },
+  { name: 'Розовый', glow: 0xff2d95 },
+  { name: 'Золото', glow: 0xffd76e },
+];
+function applyTheme() {
+  const col = new THREE.Color(THEMES[state.theme].glow);
+  for (const f of fans) f.glow.color.copy(col);
+  for (const m of ramStrips) { m.emissive.copy(col); m.color.copy(col); }
+  if (neonStrips.length) for (const m of neonStrips) m.color.copy(col);
+}
+
+// конфетти при сданном заказе
+const confetti = [];
+function spawnConfetti() {
+  const cols = [0x00e5ff, 0xff2d95, 0x5dff8f, 0xffd76e, 0xc9b3ff];
+  for (let i = 0; i < 50; i++) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, 0.09, 0.02),
+      new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true })
+    );
+    m.position.set(-7.6 + (Math.random() - 0.5) * 3.5, 4.8, 0.6 + (Math.random() - 0.5) * 3);
+    confetti.push({
+      mesh: m, t: 0,
+      vx: (Math.random() - 0.5) * 2.4, vy: 2.2 + Math.random() * 2.6, vz: (Math.random() - 0.5) * 2.4,
+      rx: Math.random() * 6, rz: Math.random() * 6,
+    });
+    scene.add(m);
+  }
 }
 
 // ---------------- расчёты и панели ----------------
@@ -1221,6 +1468,8 @@ function acceptOrder() {
   if (res.ok) {
     state.rep++;
     sfx.cash();
+    spawnConfetti();
+    saveBuild();
     toast(`🎉 Заказ выполнен! Репутация: ${state.rep} (${repTitle(state.rep)})`, 'ok');
     flyCam([-3.6, 4.6, 5.0], [-6.3, 3.4, 0.6]);
     addFlash('gpu'); addFlash('cpu');
@@ -1311,7 +1560,28 @@ function bindUI() {
     if (actx && actx.state === 'suspended') actx.resume();
     $('#startOverlay').classList.add('hide');
     sfx.success();
+    // интро-облёт камеры
+    state.introT = 7;
+    controls.enabled = false;
+    setTimeout(() => {
+      const cancelIntro = () => { state.introT = 0; controls.enabled = true; };
+      renderer.domElement.addEventListener('pointerdown', cancelIntro, { once: true });
+    }, 100);
   });
+  $('#themeBtn').addEventListener('click', () => {
+    state.theme = (state.theme + 1) % THEMES.length;
+    applyTheme();
+    sfx.click();
+    toast(`🎨 RGB-тема: ${THEMES[state.theme].name}`, 'info');
+  });
+  $('#ordAuto').addEventListener('click', () => {
+    $('#ordAuto').textContent = '🤖 СОБИРАЮ...';
+    setTimeout(() => {
+      autoBuild();
+      $('#ordAuto').textContent = '🤖 СОБРАТЬ АВТОМАТИЧЕСКИ';
+    }, 350);
+  });
+  $('#resetBtn').addEventListener('click', resetBuild);
   $('#soundBtn').addEventListener('click', () => {
     state.sound = !state.sound;
     $('#soundBtn').textContent = state.sound ? '🔊' : '🔇';
@@ -1368,10 +1638,12 @@ async function boot() {
     showFatal(String(e && e.message || e).slice(0, 140));
     return;
   }
+  window.__BOOT_OK = true; // сторожевой таймер в index.html больше не тревожит
 
+  loadBuild();
   bindUI();
   recalc();
-  state.order = makeOrder(0);
+  state.order = makeOrder(state.rep);
   renderCatalog();
   renderBuild();
   renderTests();

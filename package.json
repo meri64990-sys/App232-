@@ -12,17 +12,26 @@
     "type": "git",
     "url": "git+https://github.com/meri64990-sys/App232-.git"
   },
-  "keywords": ["cordova", "android", "three.js", "game", "pc-builder"],
+  "keywords": [
+    "cordova",
+    "android",
+    "three.js",
+    "game",
+    "pc-builder"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "three": "^0.160.0"
   },
   "devDependencies": {
-    "cordova-android": "^14.0.0"
+    "cordova-android": "^14.0.0",
+    "esbuild": "^0.28.2"
   },
   "cordova": {
     "name": "ПК Мастер 3D",
-    "platforms": ["android"]
+    "platforms": [
+      "android"
+    ]
   }
 }

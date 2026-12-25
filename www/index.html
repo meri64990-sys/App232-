@@ -17,6 +17,7 @@
     <span class="chip" id="fpsChip">🖥 — FPS</span>
     <span class="chip" id="modChip" style="display:none">📦 Модели…</span>
     <button id="soundBtn" class="icon-btn" title="Звук">🔊</button>
+    <button id="themeBtn" class="icon-btn" title="RGB-тема">🎨</button>
     <button id="viewBtn" class="icon-btn" title="Камера">👁</button>
     <button id="glassBtn" class="icon-btn" title="Стекло корпуса">🪟</button>
   </div>
@@ -49,6 +50,7 @@
       <div id="tabBuild">
         <div id="slotList"></div>
         <div id="compatList"></div>
+        <button id="resetBtn" class="reset-btn">🗑 Сбросить сборку</button>
       </div>
       <div id="tabTests" style="display:none">
         <div class="preset-label">Настройки графики:</div>
@@ -63,6 +65,7 @@
         <div id="ordPreview"></div>
         <div id="ordFails"></div>
         <button id="ordAccept" class="ord-btn">✅ СДАТЬ ЗАКАЗ</button>
+        <button id="ordAuto" class="ord-btn ghost">🤖 СОБРАТЬ АВТОМАТИЧЕСКИ</button>
         <button id="ordSkip" class="ord-btn ghost">🔄 Другой заказ</button>
         <div class="ord-hint">💡 Собирай ПК под требования клиента: правильная материнка под проц, подходящая память, мощный БП и FPS не ниже цели!</div>
       </div>
@@ -100,7 +103,27 @@
     </div>
   </div>
 
+  <script>
+    // Сторожевой таймер: если игра не стартовала за 6 секунд — показываем ошибку, а не вечную загрузку
+    window.__BOOT_OK = false;
+    window.__BOOT_ERR = '';
+    setTimeout(function () {
+      if (!window.__BOOT_OK) {
+        var el = document.getElementById('loadErr');
+        var t = document.getElementById('loadText');
+        if (t) t.textContent = 'Не удалось запустить';
+        if (el) { el.style.display = 'block'; el.textContent = '⚠️ Ошибка запуска: ' + (window.__BOOT_ERR || 'неизвестная — перезапусти приложение'); }
+      }
+    }, 6000);
+    window.addEventListener('error', function (e) {
+      window.__BOOT_ERR = (e && e.message) || 'ошибка скрипта';
+      if (!window.__BOOT_OK) {
+        var el = document.getElementById('loadErr');
+        if (el) { el.style.display = 'block'; el.textContent = '⚠️ ' + window.__BOOT_ERR; }
+      }
+    });
+  </script>
   <script src="cordova.js"></script>
-  <script type="module" src="js/game.js"></script>
+  <script src="js/bundle.js"></script>
 </body>
 </html>
