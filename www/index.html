@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070d">
+  <title>ПК Мастер 3D — симулятор сборки ПК</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <!-- Верхний HUD -->
+  <div id="topbar">
+    <span id="logo">🛠 ПК МАСТЕР <b>3D</b></span>
+    <span class="chip money">💰 ∞</span>
+    <span class="chip" id="fpsChip">🖥 — FPS</span>
+    <button id="soundBtn" class="icon-btn" title="Звук">🔊</button>
+    <button id="viewBtn" class="icon-btn" title="Камера">👁</button>
+    <button id="glassBtn" class="icon-btn" title="Стекло корпуса">🪟</button>
+  </div>
+
+  <!-- Нижние кнопки (мобильные) -->
+  <button id="catToggle" class="fab left">📦<small>Детали</small></button>
+  <button id="panelToggle" class="fab right">🧰<small>Тесты</small></button>
+
+  <!-- Каталог комплектующих -->
+  <aside id="catalog">
+    <div class="panel-head">
+      <span>📦 Комплектующие</span>
+      <span class="inf">💰 ∞ · всё бесплатно</span>
+    </div>
+    <div id="catTabs"></div>
+    <div id="catList"></div>
+  </aside>
+
+  <!-- Сборка / тесты -->
+  <aside id="panel">
+    <div class="panel-head">
+      <span>🧰 Мастерская</span>
+    </div>
+    <div class="ptabs">
+      <button class="ptab active" data-t="build">🔧 Сборка</button>
+      <button class="ptab" data-t="tests">📊 Тесты FPS</button>
+    </div>
+    <div class="panel-body">
+      <div id="tabBuild">
+        <div id="slotList"></div>
+        <div id="compatList"></div>
+      </div>
+      <div id="tabTests" style="display:none">
+        <div class="preset-label">Настройки графики:</div>
+        <div id="presetChips"></div>
+        <div id="gameRows"></div>
+        <button id="benchBtn">🔥 ПРОГНАТЬ ТЕСТ В 3D</button>
+        <div id="benchInfo"></div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast"></div>
+
+  <!-- Экран загрузки -->
+  <div id="loading">
+    <div class="load-logo">🛠</div>
+    <div class="load-title">ПК МАСТЕР 3D</div>
+    <div id="loadBarWrap"><div id="loadBar"></div></div>
+    <div id="loadText">Загрузка...</div>
+  </div>
+
+  <!-- Стартовый экран -->
+  <div id="startOverlay" class="hidden">
+    <div class="start-card">
+      <div class="start-emoji">🖥️⚡</div>
+      <h1>ПК МАСТЕР <span>3D</span></h1>
+      <p class="start-sub">Симулятор сборки компьютера с реалистичной графикой</p>
+      <ul class="start-list">
+        <li>🧠 Настоящие процессоры Intel и AMD — сокеты, ядра, TDP</li>
+        <li>🎮 Реальные видеокарты от GT 710 до RTX 5090</li>
+        <li>📊 Игра сама считает FPS в GTA 5, GTA VI, CS 2, GreenTech RP и RMRP</li>
+        <li>🍎 Показывает узкое место: проц тормозит или видюха</li>
+        <li>💰 Без ограничений в деньгах — собирай мечту!</li>
+        <li>🔥 Стресс-тест 3D-сцены покажет FPS твоего телефона</li>
+      </ul>
+      <button id="startBtn">🚀 НАЧАТЬ СБОРКУ</button>
+      <p class="start-hint">Вращай сцену пальцем / мышью, щипок — зум</p>
+    </div>
+  </div>
+
+  <script src="cordova.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

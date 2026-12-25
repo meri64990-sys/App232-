@@ -1,0 +1,28 @@
+{
+  "name": "pc-master-3d",
+  "version": "2.0.0",
+  "description": "ПК Мастер 3D — симулятор сборки ПК на Three.js с подсчётом FPS, сборка APK через Cordova",
+  "main": "www/index.html",
+  "scripts": {
+    "serve": "npx serve www -l 3000",
+    "android:add": "cordova platform add android",
+    "android:build": "cordova build android"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meri64990-sys/App232-.git"
+  },
+  "keywords": ["cordova", "android", "three.js", "game", "pc-builder"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "cordova-android": "^14.0.0"
+  },
+  "cordova": {
+    "name": "ПК Мастер 3D",
+    "platforms": ["android"]
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+platforms/
+plugins/
+dist/
+*.apk
+*.aab
+.DS_Store
