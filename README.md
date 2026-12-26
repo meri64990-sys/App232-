@@ -1,7 +1,16 @@
 # PC Deck
 
+[![Build APK](https://github.com/meri64990-sys/App232-/actions/workflows/build-apk.yml/badge.svg)](https://github.com/meri64990-sys/App232-/actions/workflows/build-apk.yml)
+
 Universal console launcher, container manager and file hub for any Android phone or tablet.
 Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35.
+
+## ⬇️ Download APK (ready build)
+
+**[app-debug.apk — v1.0.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.0.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.0.0)
+
+Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~16.9 MB.
+Install: download on the phone → allow "Install unknown apps" → open the file. Debug build is signed with the Android debug key.
 
 ## Features
 
