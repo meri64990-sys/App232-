@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -152,7 +153,8 @@ fun PdfViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
         val w = (pg.width * z).toInt().coerceAtLeast(1)
         val h = (pg.height * z).toInt().coerceAtLeast(1)
         val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        pg.render(bmp, null, null, pg.rect)
+        bmp.eraseColor(android.graphics.Color.WHITE)
+        pg.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
         pg.close()
         bitmap = bmp
     }
@@ -187,7 +189,7 @@ fun PdfViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
         }
         bitmap?.let {
             androidx.compose.foundation.Image(
-                bitmap = androidx.compose.ui.graphics.asImageBitmap(it),
+                bitmap = it.asImageBitmap(),
                 contentDescription = "PDF page",
                 modifier = Modifier.fillMaxSize()
             )
