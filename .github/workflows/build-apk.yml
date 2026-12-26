@@ -45,12 +45,15 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)
           "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
-          EXPECTED="53:8C:D9:E4:B4:FE:5C:34:EF:B2:6C:D7:21:06:3F:5B:4C:EA:90:76:D0:E4:4E:89:FA:07:FD:0E:25:77:37:84"
-          if ! grep -qi "$EXPECTED" certs.txt; then
-            echo "::error::APK is not signed with the stable PC Deck key — updates would not install over the previous version."
+          ACTUAL=$(grep -i "certificate SHA-256 digest" certs.txt | head -1 | sed 's/.*digest: *//' | tr -d ': ' | tr 'A-Z' 'a-z')
+          EXPECTED="538cd9e4b4fe5c34efb26cd721063f5b4cea9076d0e44e89fa07fd0e25773784"
+          echo "actual:   $ACTUAL"
+          echo "expected: $EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::APK is signed with a different key ($ACTUAL) — updates would not install over the previous version."
             exit 1
           fi
-          echo "Signed with the stable PC Deck update key: $EXPECTED"
+          echo "OK: signed with the stable PC Deck update key"
 
       - name: Upload build log
         if: always()
