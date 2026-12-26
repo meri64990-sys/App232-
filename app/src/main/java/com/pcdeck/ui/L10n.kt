@@ -196,6 +196,7 @@ object L10n {
         "Added" to "Добавлено",
         "Hide" to "Скрыть",
         "Show" to "Показать",
+        "Archive without index.html — browse the contents or unpack it in File Hub." to "Архив без index.html — смотри содержимое или распакуй его в Файлах.",
     )
 }
 

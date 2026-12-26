@@ -197,6 +197,7 @@ fun RunnerScreen(
             "pdf" -> PdfRunner(gameName, mainFile, containerUri)
             "docx" -> DocxRunner(gameName, mainFile, containerUri)
             "media", "image", "video", "audio" -> MediaRunner(gameName, mainFile, containerUri)
+            "archive" -> ZipRunner(gameName, mainFile, containerUri, onExit)
             "external", "binary" -> ExternalRunner(gameName, mainFile, containerUri, onExit)
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Unsupported launch type: $launchType", color = Color.White)
@@ -529,6 +530,70 @@ private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) 
     }
 }
 
+
+
+@Composable
+private fun ZipRunner(
+    gameName: String,
+    mainFile: String,
+    containerUri: String,
+    onExit: () -> Unit
+) {
+    val context = LocalContext.current
+    var entries by remember { mutableStateOf<List<com.pcdeck.data.ZipEntryInfo>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(gameName) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                    context, Uri.parse(containerUri)
+                )
+                val appDir = root?.findFile("app")
+                val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+                val target = f ?: appDir?.listFiles()?.firstOrNull {
+                    (it.name ?: "").endsWith(".zip", ignoreCase = true)
+                }
+                if (target != null) {
+                    entries = com.pcdeck.data.ZipBrowser.list(context, target.uri)
+                }
+            }
+            withContext(Dispatchers.Main) { loading = false }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Text(gameName, color = Color.White, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            tr("Archive without index.html — browse the contents or unpack it in File Hub."),
+            color = Color.White.copy(alpha = 0.6f),
+            style = MaterialTheme.typography.bodySmall
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+        if (loading) {
+            CircularProgressIndicator(color = Color(0xFF22D3EE))
+        } else {
+            LazyColumn(Modifier.weight(1f)) {
+                items(entries) { e ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(
+                            e.name,
+                            color = Color.White.copy(alpha = if (e.isDirectory) 0.55f else 0.9f),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (e.isDirectory) "" else com.pcdeck.data.formatBytes(e.sizeBytes),
+                            color = Color.White.copy(alpha = 0.5f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
+        }
+        Button(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text(tr("Exit")) }
+    }
+}
 
 @Composable
 private fun DocxRunner(gameName: String, mainFile: String, containerUri: String) {

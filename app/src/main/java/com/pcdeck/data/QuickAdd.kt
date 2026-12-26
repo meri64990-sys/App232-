@@ -117,7 +117,7 @@ object QuickAdd {
         val ext = extensionOf(fileName)
         val baseName = sanitize(fileName.substringBeforeLast('.', fileName))
         val kind = when {
-            ext == "zip" && !zipHasIndex(context, uri) -> Kind("archive", "media")
+            ext == "zip" && !zipHasIndex(context, uri) -> Kind("archive", "archive")
             else -> classify(fileName)
         }
         val container = uniqueName(manager, baseName)
