@@ -7,9 +7,22 @@ Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35.
 
 ## ⬇️ Download APK (ready build)
 
-**[app-debug.apk — v1.1.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.1.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.1.0)
+**[app-debug.apk — v1.2.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.2.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.2.0)
 
-Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~16.7 MB.
+Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~17.5 MB.
+
+### What's new in 1.2.0
+
+- **New UI language** (`ui/theme/Design.kt`): layered obsidian background with accent light pools,
+  glass surfaces with gradient sheen, oversized black typography, section headers with accent ticks,
+  poster shelf tiles with monogram covers, animated gradients and spring press feedback.
+- **PC launch, not "images only":** pick `.exe`, `.zip`, `.iso`, `.msi`, `.7z`, `.rar`, a whole game folder
+  or any other file (`*/*` picker). Zip archives are unpacked automatically into `app/`, the launcher scans
+  up to 4 levels deep for `.exe/.bat/.msi/.iso/.sh`, saves `exePath` + `backendPackage` into `manifest.json`
+  and hands the file to the installed runtime (Winlator, GameHub, RetroArch, PPSSPP, Dolphin) via Intent.
+  Per-game runtime/executable selection lives in the game card — with an honest "not installed" state.
+- **Library shelved layout:** hero with cover art and play button, horizontal poster shelf, add-tile,
+  backend list with status dots, storage card, onboarding card for the first launch.
 
 ### What's new in 1.1.0
 
