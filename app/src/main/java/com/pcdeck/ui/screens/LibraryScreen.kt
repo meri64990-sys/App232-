@@ -1,10 +1,13 @@
 package com.pcdeck.ui.screens
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +62,12 @@ import com.pcdeck.data.ContainerManager
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.data.StorageBreakdown
 import com.pcdeck.data.formatBytes
+import com.pcdeck.data.QuickAdd
 import com.pcdeck.data.formatDuration
+import com.pcdeck.ui.SkeletonBlock
+import com.pcdeck.ui.accentGlowBrush
+import com.pcdeck.ui.pressScale
+import com.pcdeck.ui.rememberHaptics
 import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.SurfaceCard
 import com.pcdeck.ui.theme.SurfaceCard2
@@ -84,6 +95,54 @@ fun LibraryScreen(
     var backends by remember { mutableStateOf(com.pcdeck.data.BackendDetector(context).backends()) }
     var logsText by remember { mutableStateOf("") }
     var duplicates by remember { mutableStateOf<List<com.pcdeck.data.DuplicateGroup>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    val haptics = rememberHaptics(store.hapticEnabled)
+
+    // One tap: pick files -> containers are created automatically, no dialogs, no manual typing.
+    val pickFiles = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (!uris.isNullOrEmpty()) {
+            busy = true
+            scope.launch {
+                var added = 0
+                for (u in uris) {
+                    try {
+                        context.contentResolver.takePersistableUriPermission(
+                            u, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (_: Exception) { }
+                    if (QuickAdd.addFile(context, manager, u) != null) added++
+                }
+                busy = false
+                refresh()
+                note = if (added > 0) "Added: $added" else "Nothing added"
+            }
+        }
+    }
+
+    // One tap: pick a game folder -> whole tree lands in <Game>/app/.
+    val pickGameFolder = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                } catch (_: Exception) { }
+                val folderName = androidx.documentfile.provider.DocumentFile
+                    .fromTreeUri(context, uri)?.name
+                val created = QuickAdd.addFolder(manager, uri, folderName)
+                busy = false
+                refresh()
+                note = if (created != null) "Added: $created" else "Nothing added"
+            }
+        }
+    }
 
     suspend fun refresh() {
         loading = true
@@ -119,47 +178,115 @@ fun LibraryScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Text(tr("Library"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text("Storage ready · ${containers.size} containers", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Library"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "${containers.size} " + tr("containers") + " · " + tr("Storage ready"),
+                        color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp
+                    )
+                }
+            }
         }
         item {
-            // Hero banner: Continue playing
+            val accent = MaterialTheme.colorScheme.primary
+            val glow = accentGlowBrush(accent)
             Card(
                 colors = CardDefaults.cardColors(containerColor = SurfaceCard2),
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(20.dp)) {
-                    Text(tr("Continue playing"), color = Color(0xFF22D3EE), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    if (lastGame != null) {
-                        Text(lastGame.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(glow)
+                        .padding(22.dp)
+                ) {
+                    Column {
                         Text(
-                            "Play time: ${formatDuration(lastGame.manifest.totalPlayMs)} · Size: ${formatBytes(lastGame.sizeBytes)}",
-                            color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
+                            tr("Continue playing"),
+                            color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            "Control profile: ${lastGame.manifest.controlProfile.ifEmpty { "—" }}",
-                            color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Button(onClick = {
-                            onOpenGame(
-                                lastGame.name, lastGame.manifest.mainFile,
-                                lastGame.manifest.launchType, lastGame.uriString
+                        Spacer(Modifier.height(10.dp))
+                        if (lastGame != null) {
+                            Text(lastGame.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                formatDuration(lastGame.manifest.totalPlayMs) + " · " + formatBytes(lastGame.sizeBytes) +
+                                    " · " + lastGame.manifest.launchType,
+                                color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
                             )
-                        }) { Text(tr("Play")) }
-                    } else {
-                        Text(tr("No game launched yet. Add a game to start."), color = Color.White.copy(alpha = 0.7f))
+                            Spacer(Modifier.height(16.dp))
+                            val interaction = remember { MutableInteractionSource() }
+                            Button(
+                                onClick = {
+                                    haptics()
+                                    onOpenGame(
+                                        lastGame.name, lastGame.manifest.mainFile,
+                                        lastGame.manifest.launchType, lastGame.uriString
+                                    )
+                                },
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.pressScale(interaction)
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(tr("Play"), fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            Text(
+                                tr("No game launched yet. Add a game to start."),
+                                color = Color.White.copy(alpha = 0.75f)
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                tr("Pick a file or a folder — the container is created automatically"),
+                                color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { showCreate = true }) { Text(tr("Add game")) }
-                Button(onClick = { showImport = true }) { Text(tr("Import")) }
-                Button(onClick = { scope.launch { refresh() } }) { Text(tr("Scan")) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { haptics(); pickFiles.launch(arrayOf("*/*")) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(tr("Add game file"), fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Button(
+                    onClick = { haptics(); pickGameFolder.launch(null) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(tr("Add game folder"), fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+            if (busy) {
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (note.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(note, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showCreate = true }) { Text(tr("New container"), fontSize = 12.sp) }
+                TextButton(onClick = { showImport = true }) { Text(tr("Smart import"), fontSize = 12.sp) }
+                TextButton(onClick = { scope.launch { refresh() } }) { Text(tr("Scan"), fontSize = 12.sp) }
             }
         }
         item {
@@ -175,8 +302,15 @@ fun LibraryScreen(
         }
         item {
             if (loading) {
-                Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFF22D3EE))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SkeletonBlock(Modifier.weight(1f).height(92.dp))
+                        SkeletonBlock(Modifier.weight(1f).height(92.dp))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SkeletonBlock(Modifier.weight(1f).height(92.dp))
+                        SkeletonBlock(Modifier.weight(1f).height(92.dp))
+                    }
                 }
             } else if (containers.isEmpty()) {
                 Text(tr("Library is empty. Import your first game."), color = Color.White.copy(alpha = 0.7f))
@@ -355,20 +489,46 @@ fun LibraryScreen(
 
 @Composable
 private fun GameCard(c: ContainerInfo, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    val interaction = remember { MutableInteractionSource() }
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     ) {
         Column(Modifier.padding(14.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(accent.copy(alpha = 0.22f), SurfaceCard2)
+                        ),
+                        RoundedCornerShape(14.dp)
+                    ),
+                contentAlignment = Alignment.BottomStart
+            ) {
+                Text(
+                    (c.manifest.launchType).uppercase(),
+                    color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
             Text(c.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
-                "${c.manifest.launchType} · ${c.manifest.type}",
-                color = Color(0xFF22D3EE), fontSize = 11.sp
+                c.manifest.type + " · " + formatBytes(c.sizeBytes),
+                color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
             )
-            Spacer(Modifier.height(6.dp))
-            Text(formatBytes(c.sizeBytes), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-            Text("DLC/mods: ${c.dlcCount}/${c.modsCount} (${c.modsEnabled} on)", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+            Text(
+                "DLC/mods: " + c.dlcCount + "/" + c.modsCount + " (" + c.modsEnabled + " on)",
+                color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp
+            )
         }
     }
 }

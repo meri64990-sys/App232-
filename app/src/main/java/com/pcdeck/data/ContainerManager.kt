@@ -292,6 +292,45 @@ class ContainerManager(private val context: Context, private val store: Settings
         dest.uri.toString()
     }
 
+    /**
+     * Copies [sourceUri] into [containerName]/[sub] and returns the real stored file name
+     * (SAF may adjust the name), so the manifest always points at an existing file.
+     */
+    suspend fun importFileNamed(
+        containerName: String, sub: String, sourceUri: Uri, displayName: String
+    ): String? = withContext(Dispatchers.IO) {
+        val targetDir = gamesDir()?.findFile(containerName)?.findFile(sub)
+            ?: return@withContext null
+        val mime = context.contentResolver.getType(sourceUri) ?: guessMime(displayName)
+        val dest = targetDir.createFile(mime, displayName) ?: return@withContext null
+        context.contentResolver.openInputStream(sourceUri)?.use { input ->
+            context.contentResolver.openOutputStream(dest.uri)?.use { output ->
+                input.copyTo(output)
+            }
+        }
+        registerDlcMod(containerName, sub, dest.name ?: displayName)
+        dest.name ?: displayName
+    }
+
+    private fun guessMime(fileName: String): String {
+        return when (fileName.substringAfterLast('.', "").lowercase()) {
+            "html", "htm" -> "text/html"
+            "zip" -> "application/zip"
+            "pdf" -> "application/pdf"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "txt", "md", "ini", "cfg", "log" -> "text/plain"
+            "json" -> "application/json"
+            "xml" -> "text/xml"
+            "mp4" -> "video/mp4"
+            "webm" -> "video/webm"
+            "mp3" -> "audio/mpeg"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "exe", "dll", "msi", "bin", "iso" -> "application/octet-stream"
+            else -> "application/octet-stream"
+        }
+    }
+
     suspend fun importFolderToContainer(
         containerName: String, sub: String, sourceTreeUri: Uri
     ): Boolean = withContext(Dispatchers.IO) {

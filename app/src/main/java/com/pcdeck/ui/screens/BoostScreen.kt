@@ -37,7 +37,16 @@ import com.pcdeck.boost.GameBoost
 import com.pcdeck.boost.HudMonitor
 import com.pcdeck.boost.HudState
 import com.pcdeck.boost.ShizukuHelper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import com.pcdeck.data.ContainerManager
+import com.pcdeck.data.DeviceProfile
+import com.pcdeck.data.DeviceProfiler
+import com.pcdeck.ui.theme.SurfaceCard
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.data.formatBytes
 import kotlinx.coroutines.launch
@@ -63,6 +72,7 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
     var hudState by remember { mutableStateOf(HudState()) }
     var sessions by remember { mutableStateOf(store.getSessions()) }
     var status by remember { mutableStateOf("") }
+    val device = remember { DeviceProfiler.detect(context) }
 
     LaunchedEffect(storageUri) {
         if (storageUri != null) {
@@ -112,6 +122,64 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
         item {
             Text(tr("Game Boost"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(tr("Per-game profiles. Resolution scale works without root/ADB via WebView buffer scaling."), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+        }
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(tr("Your device"), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        device.manufacturer + " " + device.model,
+                        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(device.summary, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                device.tierLabel, color = MaterialTheme.colorScheme.primary,
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.padding(4.dp))
+                        Text(
+                            tr("Recommended") + ": " + device.recommendedProfile + " · " +
+                                device.recommendedRenderScale + "% · " +
+                                (if (device.recommendedFpsLimit == 0) tr("Unlimited") else device.recommendedFpsLimit.toString() + " FPS"),
+                            color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            val target = selectedGame.ifEmpty { containers.firstOrNull()?.name ?: "" }
+                            if (target.isNotEmpty()) {
+                                DeviceProfiler.applyRecommended(store, device, target)
+                                loadBoost(target)
+                                store.deviceTier = device.tier
+                                store.autoOptimized = true
+                                status = tr("Optimized for your device") + ": " + target
+                            } else {
+                                status = tr("Create a game first")
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(tr("Auto-optimize for this device"), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
         item {
             Text(tr("Game"), color = Color.White, fontWeight = FontWeight.Bold)

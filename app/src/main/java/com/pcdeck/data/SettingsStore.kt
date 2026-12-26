@@ -37,6 +37,18 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt("backup_limit", 5)
         set(v) { prefs.edit().putInt("backup_limit", v).apply() }
 
+    var fullscreen: Boolean
+        get() = prefs.getBoolean("fullscreen", true)
+        set(v) { prefs.edit().putBoolean("fullscreen", v).apply() }
+
+    var deviceTier: String
+        get() = prefs.getString("device_tier", "") ?: ""
+        set(v) { prefs.edit().putString("device_tier", v).apply() }
+
+    var autoOptimized: Boolean
+        get() = prefs.getBoolean("auto_optimized", false)
+        set(v) { prefs.edit().putBoolean("auto_optimized", v).apply() }
+
     var lastGame: String
         get() = prefs.getString("last_game", "") ?: ""
         set(v) { prefs.edit().putString("last_game", v).apply() }

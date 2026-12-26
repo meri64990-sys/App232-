@@ -35,7 +35,9 @@ fun SettingsScreen(
     store: SettingsStore,
     onAccent: (String) -> Unit,
     onPickStorage: () -> Unit,
-    onLang: (String) -> Unit
+    onLang: (String) -> Unit,
+    fullscreen: Boolean = true,
+    onFullscreen: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var accent by remember { mutableStateOf(store.accent) }
@@ -77,6 +79,10 @@ fun SettingsScreen(
                 Text(tr("Haptic feedback"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = fullscreen, onCheckedChange = { onFullscreen(it) })
+                Text(tr("Fullscreen (immersive)"), color = Color.White)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = reduceAnim, onCheckedChange = { reduceAnim = it; store.reduceAnimations = it })
                 Text(tr("Reduce animations (Game Boost)"), color = Color.White)
             }
@@ -102,7 +108,7 @@ fun SettingsScreen(
                 color = Color.White.copy(alpha = 0.8f)
             )
             Spacer(Modifier.height(8.dp))
-            Text(tr("Version 1.0.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Version 1.1.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
     }
 }

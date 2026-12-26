@@ -3,6 +3,8 @@ package com.pcdeck.runner
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.view.WindowManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -36,13 +38,19 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.pcdeck.boost.GameBoost
 import com.pcdeck.boost.HudMonitor
 import com.pcdeck.boost.HudState
 import com.pcdeck.control.ControlOverlay
 import com.pcdeck.control.ControlProfile
 import com.pcdeck.control.KeyMapper
+import com.pcdeck.data.BackendDetector
 import com.pcdeck.data.ContainerManager
+import com.pcdeck.data.DeviceProfiler
+import com.pcdeck.data.DocxParser
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.PCDeckTheme
@@ -55,6 +63,19 @@ import java.util.zip.ZipInputStream
 class RunnerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        // Full-screen, edge-to-edge, cutout-aware launch for every runner (HTML5, PDF, DOCX, media).
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
         val gameName = intent.getStringExtra("game") ?: ""
         val mainFile = intent.getStringExtra("mainFile") ?: ""
         val launchType = intent.getStringExtra("launchType") ?: "html"
@@ -108,6 +129,11 @@ fun RunnerScreen(
         if (boost.length() > 0) {
             renderScale = boost.optInt("renderScale", 100)
             fpsLimit = boost.optInt("fpsLimit", 0)
+        } else {
+            // First launch of this game: start from what the device can actually handle.
+            val device = DeviceProfiler.detect(context)
+            renderScale = device.recommendedRenderScale
+            fpsLimit = device.recommendedFpsLimit
         }
         GameBoost.applyToActivity(context as android.app.Activity, GameBoost.profileDefaults(profile.name))
     }
@@ -168,7 +194,9 @@ fun RunnerScreen(
             )
             "text", "config" -> TextRunner(gameName, mainFile, containerUri)
             "pdf" -> PdfRunner(gameName, mainFile, containerUri)
-            "media" -> MediaRunner(gameName, mainFile, containerUri)
+            "docx" -> DocxRunner(gameName, mainFile, containerUri)
+            "media", "image", "video", "audio" -> MediaRunner(gameName, mainFile, containerUri)
+            "external", "binary" -> ExternalRunner(gameName, mainFile, containerUri, onExit)
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Unsupported launch type: $launchType", color = Color.White)
             }
@@ -496,6 +524,138 @@ private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) 
                 contentDescription = "PDF page",
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+
+@Composable
+private fun DocxRunner(gameName: String, mainFile: String, containerUri: String) {
+    val context = LocalContext.current
+    var paragraphs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var tables by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(gameName) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                    context, Uri.parse(containerUri)
+                )
+                val appDir = root?.findFile("app")
+                val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+                val target = f ?: appDir?.listFiles()?.firstOrNull {
+                    (it.name ?: "").endsWith(".docx", ignoreCase = true)
+                }
+                if (target == null) {
+                    error = "DOCX not found in app/"
+                } else {
+                    val info = DocxParser.parse(context, target.uri)
+                    paragraphs = info.paragraphs
+                    tables = info.tables
+                }
+            }.onFailure { error = it.message ?: "DOCX error" }
+            withContext(Dispatchers.Main) { loading = false }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().padding(16.dp)) {
+        if (loading) {
+            CircularProgressIndicator(color = Color(0xFF22D3EE), modifier = Modifier.align(Alignment.Center))
+        } else if (error != null) {
+            Text(error ?: "", color = Color(0xFFFF6B6B), modifier = Modifier.align(Alignment.Center))
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    Text(
+                        "DOCX · " + paragraphs.size + " " + tr("paragraphs") +
+                            (if (tables > 0) " · " + tables + " " + tr("tables") else ""),
+                        color = Color.White.copy(alpha = 0.6f),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                items(paragraphs) { line ->
+                    if (line.isNotBlank()) {
+                        Text(line, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                        androidx.compose.foundation.layout.Spacer(Modifier.padding(3.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExternalRunner(
+    gameName: String,
+    mainFile: String,
+    containerUri: String,
+    onExit: () -> Unit
+) {
+    val context = LocalContext.current
+    val backends = remember { BackendDetector(context).backends() }
+    var fileUri by remember { mutableStateOf<Uri?>(null) }
+    var mime by remember { mutableStateOf("application/octet-stream") }
+
+    LaunchedEffect(gameName) {
+        withContext(Dispatchers.IO) {
+            val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                context, Uri.parse(containerUri)
+            )
+            val appDir = root?.findFile("app")
+            val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+            val target = f ?: appDir?.listFiles()?.firstOrNull { it.isFile }
+            if (target != null) {
+                fileUri = target.uri
+                mime = context.contentResolver.getType(target.uri) ?: "application/octet-stream"
+            }
+        }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(20.dp)) {
+        item {
+            Text(
+                gameName,
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                tr("PC binary — launched through a real backend on this device. No fake x86_64 execution."),
+                color = Color.White.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.bodySmall
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
+        }
+        val installed = backends.filter { it.installed }
+        if (installed.isEmpty()) {
+            item {
+                Text(
+                    tr("No PC backend installed. Install Winlator / GameHub / RetroArch and try again."),
+                    color = Color(0xFFF59E0B)
+                )
+            }
+        } else {
+            items(installed) { b ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(b.label, color = Color.White, style = MaterialTheme.typography.titleSmall)
+                        Text(b.packageName, color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Button(onClick = {
+                        val uri = fileUri
+                        if (uri != null) {
+                            BackendDetector(context).launchBackend(b.packageName, uri, mime)
+                        } else {
+                            BackendDetector(context).launchBackend(b.packageName, null, null)
+                        }
+                    }) { Text(tr("Launch")) }
+                }
+            }
+        }
+        item {
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(10.dp))
+            Button(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text(tr("Exit")) }
         }
     }
 }
