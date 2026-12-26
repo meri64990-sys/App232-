@@ -9,7 +9,7 @@ Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35.
 
 **[app-debug.apk — v1.0.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.0.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.0.0)
 
-Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~16.9 MB.
+Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~16.2 MB (16 939 059 bytes).
 Install: download on the phone → allow "Install unknown apps" → open the file. Debug build is signed with the Android debug key.
 
 ## Features
@@ -35,7 +35,7 @@ Install: download on the phone → allow "Install unknown apps" → open the fil
   ZIP tree + preview + selective extract, media viewers, binary analyzer (magic bytes, MZ/PE32/PE32+, sections, strings), chunked HEX viewer, diagnostics + 1-tap report export.
 - **Design:** Steam Deck / ROG Ally dark aesthetic (`#0B0D12`, `#141821`/`#1B202C`, 1dp outlines), accent themes (Cyan/Amber/Emerald/Purple),
   hero "Continue playing", carousels, grid with covers/badges, portrait bottom bar (Library/Files/Control/Game Boost) + landscape/tablet Navigation Rail + split-pane,
-  shimmer/skeleton, haptics, reduced animations under Boost, RU/EN (`values/strings.xml` + `values-ru/strings.xml`, default RU).
+  shimmer/skeleton, haptics, reduced animations under Boost, RU/EN (`values/` = Russian default, `values-en/` = English) plus instant in-app switch via `ui/L10n.kt` (CompositionLocal, no restart needed).
 - All file work, parsing, hashing and backups run on `Dispatchers.IO` with progress and no ANR.
 
 ## Build (GitHub Actions)
