@@ -33,6 +33,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -99,6 +101,13 @@ fun LibraryScreen(
     var note by remember { mutableStateOf("") }
     val haptics = rememberHaptics(store.hapticEnabled)
 
+    suspend fun refresh() {
+        loading = true
+        containers = manager.listContainers()
+        backends = BackendDetector(context).backends()
+        loading = false
+    }
+
     // One tap: pick files -> containers are created automatically, no dialogs, no manual typing.
     val pickFiles = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -142,13 +151,6 @@ fun LibraryScreen(
                 note = if (created != null) "Added: $created" else "Nothing added"
             }
         }
-    }
-
-    suspend fun refresh() {
-        loading = true
-        containers = manager.listContainers()
-        backends = BackendDetector(context).backends()
-        loading = false
     }
 
     LaunchedEffect(storageUri) {
@@ -231,7 +233,7 @@ fun LibraryScreen(
                                 modifier = Modifier.pressScale(interaction)
                             ) {
                                 androidx.compose.material3.Icon(
-                                    androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                                    Icons.Filled.PlayArrow,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )

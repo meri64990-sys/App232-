@@ -161,6 +161,8 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
                         )
                     }
                     Spacer(Modifier.height(10.dp))
+                    val optimizedLabel = tr("Optimized for your device")
+                    val createFirstLabel = tr("Create a game first")
                     Button(
                         onClick = {
                             val target = selectedGame.ifEmpty { containers.firstOrNull()?.name ?: "" }
@@ -169,9 +171,9 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
                                 loadBoost(target)
                                 store.deviceTier = device.tier
                                 store.autoOptimized = true
-                                status = tr("Optimized for your device") + ": " + target
+                                status = optimizedLabel + ": " + target
                             } else {
-                                status = tr("Create a game first")
+                                status = createFirstLabel
                             }
                         },
                         shape = RoundedCornerShape(14.dp)
