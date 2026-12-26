@@ -7,9 +7,22 @@ Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35.
 
 ## ⬇️ Download APK (ready build)
 
-**[app-debug.apk — v1.0.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.0.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.0.0)
+**[app-debug.apk — v1.1.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.1.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.1.0)
 
-Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~16.2 MB (16 939 059 bytes).
+Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~16.7 MB.
+
+### What's new in 1.1.0
+
+- **New adaptive launcher icon** (octagonal deck frame + glass play mark) for every density, 48→192 px, plus round icon.
+- **One-tap adding — no dialogs:** tap *Add game file* and pick any file(s), or *Add game folder* and pick a folder.
+  The container, `app/…` folders, `manifest.json` and the launch type are created automatically:
+  `.html`/`.zip with index.html` → WebView game, `.pdf` → PdfRenderer, `.docx` → built-in parser,
+  text/config → reader, image/video/audio → player, plain archive → archive browser,
+  `.exe/.dll/.iso` → honest external backend hand-off.
+- **Device auto-profile:** real RAM / cores / refresh rate / resolution detection with an Economy-Balance-MAX tier
+  and recommended render scale + FPS limit; applied on a game's first launch and with the *Auto-optimize* button.
+- **True full-screen launch:** edge-to-edge, cutout-aware, system bars hidden, swipe-to-reveal; toggle in Settings.
+- **Smoother UI:** animated tab transitions, spring press-scale on cards, drifting hero gradient, shimmer skeletons.
 Install: download on the phone → allow "Install unknown apps" → open the file. Debug build is signed with the Android debug key.
 
 ## Features
