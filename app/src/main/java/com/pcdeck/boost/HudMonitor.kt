@@ -1,5 +1,6 @@
 package com.pcdeck.boost
 
+import com.pcdeck.ui.tr
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -167,8 +168,7 @@ fun HudMonitor(
                     )
                 }
             }
-            Text(
-                "Frametime sparkline",
+            Text(tr("Frametime sparkline"),
                 color = Color.White.copy(alpha = 0.5f),
                 fontSize = 10.sp
             )

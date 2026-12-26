@@ -44,6 +44,7 @@ import com.pcdeck.control.ControlProfile
 import com.pcdeck.control.KeyMapper
 import com.pcdeck.data.ContainerManager
 import com.pcdeck.data.SettingsStore
+import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.PCDeckTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -182,7 +183,7 @@ fun RunnerScreen(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(error ?: "", color = Color.White)
-                    Button(onClick = onExit) { Text("Exit") }
+                    Button(onClick = onExit) { Text(tr("Exit")) }
                 }
             }
         }
@@ -213,11 +214,11 @@ fun RunnerScreen(
 
         // Game Bar (swipe from edge simulated by top bar button + edge tap)
         Row(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            Button(onClick = { gameBarOpen = !gameBarOpen }) { Text("Game Bar") }
+            Button(onClick = { gameBarOpen = !gameBarOpen }) { Text(tr("Game Bar")) }
             Button(onClick = { controlsVisible = !controlsVisible }) {
                 Text(if (controlsVisible) "Hide" else "Show")
             }
-            Button(onClick = { hudVisible = !hudVisible }) { Text("HUD") }
+            Button(onClick = { hudVisible = !hudVisible }) { Text(tr("HUD")) }
         }
         if (gameBarOpen) {
             GameBarPanel(
@@ -463,7 +464,7 @@ private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) 
                     page--
                     renderer?.let { bitmap = renderPdfPage(it, page, zoom) }
                 }
-            }) { Text("Prev") }
+            }) { Text(tr("Prev")) }
             Text(
                 text = "Page ${page + 1} / $pageCount",
                 color = Color.White,
@@ -474,10 +475,10 @@ private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) 
                     page++
                     renderer?.let { bitmap = renderPdfPage(it, page, zoom) }
                 }
-            }) { Text("Next") }
+            }) { Text(tr("Next")) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Zoom", color = Color.White, modifier = Modifier.padding(12.dp))
+            Text(tr("Zoom"), color = Color.White, modifier = Modifier.padding(12.dp))
             Slider(
                 value = zoom,
                 onValueChange = { zoom = it },
@@ -485,7 +486,7 @@ private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) 
                 modifier = Modifier.weight(1f)
             )
             Button(onClick = { renderer?.let { bitmap = renderPdfPage(it, page, zoom) } }) {
-                Text("Apply")
+                Text(tr("Apply"))
             }
         }
         error?.let { Text(it, color = Color(0xFFFF6B6B), modifier = Modifier.padding(8.dp)) }
@@ -564,7 +565,7 @@ private fun GameBarPanel(
             .background(Color(0xFF141821), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .padding(16.dp)
     ) {
-        Text("Game Bar", color = Color.White, style = MaterialTheme.typography.titleMedium)
+        Text(tr("Game Bar"), color = Color.White, style = MaterialTheme.typography.titleMedium)
         Text("Resolution: $renderScale%", color = Color.White)
         Slider(value = renderScale.toFloat(), onValueChange = { onScale(it.toInt()) }, valueRange = 50f..100f)
         Text("FPS limit: ${if (fpsLimit == 0) "Unlimited" else fpsLimit}", color = Color.White)
@@ -577,11 +578,11 @@ private fun GameBarPanel(
         }
         Row {
             Button(onClick = { onGyro(!gyroOn) }) { Text(if (gyroOn) "Gyro ON" else "Gyro OFF") }
-            Button(onClick = onBackup) { Text("Backup saves") }
+            Button(onClick = onBackup) { Text(tr("Backup saves")) }
         }
         Row {
-            Button(onClick = onCleanCache) { Text("Clean cache") }
-            Button(onClick = onExit) { Text("Exit game") }
+            Button(onClick = onCleanCache) { Text(tr("Clean cache")) }
+            Button(onClick = onExit) { Text(tr("Exit game")) }
         }
     }
 }

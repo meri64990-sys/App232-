@@ -44,6 +44,7 @@ import com.pcdeck.data.PeAnalyzer
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.data.ZipBrowser
 import com.pcdeck.data.formatBytes
+import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.SurfaceCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,7 +73,7 @@ fun ConfigEditorScreen(uriString: String, fileName: String, onClose: () -> Unit)
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Config editor: $fileName", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text("Auto-backup .bak in configs/auto-backups/ before each save", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+        Text(tr("Auto-backup .bak in configs/auto-backups/ before each save"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
         if (loading) CircularProgressIndicator(color = Color(0xFF22D3EE))
         OutlinedTextField(
@@ -82,12 +83,12 @@ fun ConfigEditorScreen(uriString: String, fileName: String, onClose: () -> Unit)
         )
         Spacer(Modifier.height(8.dp))
         Row {
-            OutlinedTextField(value = find, onValueChange = { find = it }, label = { Text("Find") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(value = replace, onValueChange = { replace = it }, label = { Text("Replace") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = find, onValueChange = { find = it }, label = { Text(tr("Find")) }, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = replace, onValueChange = { replace = it }, label = { Text(tr("Replace")) }, modifier = Modifier.weight(1f))
         }
         Button(onClick = {
             if (find.isNotEmpty()) text = text.replace(find, replace)
-        }, modifier = Modifier.fillMaxWidth()) { Text("Find & replace") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr("Find & replace")) }
         Spacer(Modifier.height(8.dp))
         Button(onClick = {
             scope.launch {
@@ -97,15 +98,15 @@ fun ConfigEditorScreen(uriString: String, fileName: String, onClose: () -> Unit)
                 saved = true
                 backups = hub.listBackups(uriString)
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save (with .bak)") }
-        if (saved) Text("Saved", color = Color(0xFF34D399))
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr("Save (with .bak)")) }
+        if (saved) Text(tr("Saved"), color = Color(0xFF34D399))
         if (text != original) {
-            Text("Diff (was / now):", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Diff (was / now):"), color = Color.White, fontWeight = FontWeight.Bold)
             Text("Was: ${original.take(500)}", color = Color(0xFFF87171), fontSize = 11.sp)
             Text("Now: ${text.take(500)}", color = Color(0xFF34D399), fontSize = 11.sp)
         }
         if (backups.isNotEmpty()) {
-            Text("Backups (rollback in 1 tap):", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Backups (rollback in 1 tap):"), color = Color.White, fontWeight = FontWeight.Bold)
             backups.take(5).forEach { b ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(b.name, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, modifier = Modifier.weight(1f))
@@ -116,11 +117,11 @@ fun ConfigEditorScreen(uriString: String, fileName: String, onClose: () -> Unit)
                             text = restored
                             original = restored
                         }
-                    }) { Text("Rollback") }
+                    }) { Text(tr("Rollback")) }
                 }
             }
         }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -175,14 +176,14 @@ fun PdfViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("PDF: $fileName", color = Color.White, fontWeight = FontWeight.Bold)
         Row {
-            Button(onClick = { if (page > 0) { page--; renderer?.let { renderPage(it, page, zoom) } } }) { Text("Prev") }
+            Button(onClick = { if (page > 0) { page--; renderer?.let { renderPage(it, page, zoom) } } }) { Text(tr("Prev")) }
             Text("Page ${page + 1} / $pageCount", color = Color.White, modifier = Modifier.padding(12.dp))
-            Button(onClick = { if (page < pageCount - 1) { page++; renderer?.let { renderPage(it, page, zoom) } } }) { Text("Next") }
+            Button(onClick = { if (page < pageCount - 1) { page++; renderer?.let { renderPage(it, page, zoom) } } }) { Text(tr("Next")) }
         }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Zoom", color = Color.White)
+            Text(tr("Zoom"), color = Color.White)
             Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 0.5f..3f, modifier = Modifier.weight(1f))
-            Button(onClick = { renderer?.let { renderPage(it, page, zoom) } }) { Text("Apply") }
+            Button(onClick = { renderer?.let { renderPage(it, page, zoom) } }) { Text(tr("Apply")) }
         }
         if (bookmarks.isNotEmpty()) {
             Text("Bookmarks: ${bookmarks.joinToString(", ")}", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
@@ -194,7 +195,7 @@ fun PdfViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
                 modifier = Modifier.fillMaxSize()
             )
         }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -219,7 +220,7 @@ fun DocxViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
                 Text(p, color = Color.White, modifier = Modifier.padding(vertical = 4.dp))
             }
         }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -235,7 +236,7 @@ fun ZipViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("ZIP: $fileName (${entries.size} entries)", color = Color.White, fontWeight = FontWeight.Bold)
-        Text("Tree preview without full unpacking · selective extraction", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+        Text(tr("Tree preview without full unpacking · selective extraction"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         LazyColumn(Modifier.weight(1f)) {
             items(entries) { e ->
                 Row(
@@ -252,7 +253,7 @@ fun ZipViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
                             scope.launch {
                                 preview = ZipBrowser.previewText(context, Uri.parse(uriString), e.name)
                             }
-                        }) { Text("Preview") }
+                        }) { Text(tr("Preview")) }
                     }
                 }
             }
@@ -260,7 +261,7 @@ fun ZipViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
         if (preview.isNotEmpty()) {
             Text(preview.take(3000), color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -279,18 +280,18 @@ fun HexViewerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
     LaunchedEffect(uriString) { loadChunk(0L) }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("HEX: $fileName", color = Color.White, fontWeight = FontWeight.Bold)
-        Text("Chunked view — file is not loaded fully into RAM", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+        Text(tr("Chunked view — file is not loaded fully into RAM"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         Row {
-            Button(onClick = { offset = (offset - 4096).coerceAtLeast(0); scopeLoad(offset) { loadChunk(it) } }) { Text("Prev chunk") }
+            Button(onClick = { offset = (offset - 4096).coerceAtLeast(0); scopeLoad(offset) { loadChunk(it) } }) { Text(tr("Prev chunk")) }
             Text("Offset: $offset", color = Color.White, modifier = Modifier.padding(12.dp))
-            Button(onClick = { offset += 4096; scopeLoad(offset) { loadChunk(it) } }) { Text("Next chunk") }
+            Button(onClick = { offset += 4096; scopeLoad(offset) { loadChunk(it) } }) { Text(tr("Next chunk")) }
         }
         if (loading) CircularProgressIndicator(color = Color(0xFF22D3EE))
         Text(
             hexText, color = Color.White, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
         )
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -312,14 +313,14 @@ fun PeAnalyzerScreen(uriString: String, fileName: String, onClose: () -> Unit) {
             Text("MZ: ${i.isMz} · PE: ${i.isPe} · Arch: ${i.machine} · PE32+: ${i.isPe32Plus}", color = Color.White)
             Text("Size: ${formatBytes(i.sizeBytes)}", color = Color.White)
             Text("Sections: ${i.sections.joinToString(", ")}", color = Color.White)
-            Text("Strings (ASCII/UTF-16 preview):", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Strings (ASCII/UTF-16 preview):"), color = Color.White, fontWeight = FontWeight.Bold)
             LazyColumn(Modifier.weight(1f)) {
                 items(i.strings) { s ->
                     Text(s, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                 }
             }
         } ?: CircularProgressIndicator(color = Color(0xFF22D3EE))
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -336,7 +337,7 @@ fun DiagnosticsScreen(storageUri: String, manager: ContainerManager, onClose: ()
         sessions = SettingsStore(context).getSessions()
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Diagnostics & crash logs", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Diagnostics & crash logs"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.weight(1f)) {
             items(containers) { c ->
                 Row(Modifier.fillMaxWidth().background(SurfaceCard).padding(8.dp)) {
@@ -344,14 +345,14 @@ fun DiagnosticsScreen(storageUri: String, manager: ContainerManager, onClose: ()
                     TextButton(onClick = {
                         selected = c.name
                         scope.launch { logs = manager.readLogs(c.name) }
-                    }) { Text("View logs") }
+                    }) { Text(tr("View logs")) }
                 }
             }
             item {
                 if (logs.isNotEmpty()) {
                     Text(logs.take(5000), color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                 }
-                Text("Sessions", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(tr("Sessions"), color = Color.White, fontWeight = FontWeight.Bold)
                 sessions.forEach { s ->
                     Text(
                         "${s.gameName} · ${s.durationMs / 1000}s · avg ${s.avgFps} · min ${s.minFps} · peak ${s.peakTempC}°C",
@@ -374,8 +375,8 @@ fun DiagnosticsScreen(storageUri: String, manager: ContainerManager, onClose: ()
                 }
                 context.startActivity(android.content.Intent.createChooser(intent, "Export report"))
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Export report") }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr("Export report")) }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }
 
@@ -385,14 +386,14 @@ fun StorageAnalyzerScreen(storageUri: String, onClose: () -> Unit) {
     var duplicates by remember { mutableStateOf<List<com.pcdeck.data.DuplicateGroup>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Storage analyzer", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Storage analyzer"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Button(onClick = {
             loading = true
             kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
                 duplicates = com.pcdeck.data.StorageAnalyzer(context).findDuplicates(storageUri)
                 loading = false
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Find duplicates") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr("Find duplicates")) }
         if (loading) CircularProgressIndicator(color = Color(0xFF22D3EE))
         LazyColumn(Modifier.weight(1f)) {
             items(duplicates) { d ->
@@ -402,6 +403,6 @@ fun StorageAnalyzerScreen(storageUri: String, onClose: () -> Unit) {
                 )
             }
         }
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }
     }
 }

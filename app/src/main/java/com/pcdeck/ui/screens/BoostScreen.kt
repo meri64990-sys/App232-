@@ -1,5 +1,6 @@
 package com.pcdeck.ui.screens
 
+import com.pcdeck.ui.tr
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -109,12 +110,12 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Game Boost", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Per-game profiles. Resolution scale works without root/ADB via WebView buffer scaling.", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+            Text(tr("Game Boost"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Per-game profiles. Resolution scale works without root/ADB via WebView buffer scaling."), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
         }
         item {
-            Text("Game", color = Color.White, fontWeight = FontWeight.Bold)
-            if (containers.isEmpty()) Text("No containers yet.", color = Color.White.copy(alpha = 0.6f))
+            Text(tr("Game"), color = Color.White, fontWeight = FontWeight.Bold)
+            if (containers.isEmpty()) Text(tr("No containers yet."), color = Color.White.copy(alpha = 0.6f))
             containers.forEach { c ->
                 TextButton(onClick = { selectedGame = c.name; loadBoost(c.name) }) {
                     Text(if (selectedGame == c.name) "● ${c.name}" else "○ ${c.name}")
@@ -122,7 +123,7 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
             }
         }
         item {
-            Text("Profile", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Profile"), color = Color.White, fontWeight = FontWeight.Bold)
             Row {
                 listOf("economy" to "Economy", "balance" to "Balance", "max" to "Max").forEach { (id, label) ->
                     TextButton(onClick = {
@@ -142,7 +143,7 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
                     TextButton(onClick = { renderScale = v }) { Text(label) }
                 }
             }
-            Text("Upscale filter", color = Color.White)
+            Text(tr("Upscale filter"), color = Color.White)
             Row {
                 TextButton(onClick = { upscale = "bilinear" }) { Text(if (upscale == "bilinear") "● Bilinear" else "○ Bilinear") }
                 TextButton(onClick = { upscale = "nearest" }) { Text(if (upscale == "nearest") "● Nearest" else "○ Nearest") }
@@ -159,41 +160,41 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
             }
         }
         item {
-            Text("Shizuku (optional, honest check)", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Shizuku (optional, honest check)"), color = Color.White, fontWeight = FontWeight.Bold)
             if (!shizukuAvailable) {
-                Text("Shizuku not available — resolution/density changes are disabled. No fake status is shown.", color = Color.White.copy(alpha = 0.7f))
+                Text(tr("Shizuku not available — resolution/density changes are disabled. No fake status is shown."), color = Color.White.copy(alpha = 0.7f))
             } else {
-                Text("Shizuku available. System resolution changes will auto-revert in 10 seconds.", color = Color(0xFF34D399))
+                Text(tr("Shizuku available. System resolution changes will auto-revert in 10 seconds."), color = Color(0xFF34D399))
                 Text("Permission: ${if (shizukuPerm) "granted" else "not granted"}", color = Color.White)
                 Row {
-                    Button(onClick = { ShizukuHelper(context).requestPermission() }) { Text("Request permission") }
+                    Button(onClick = { ShizukuHelper(context).requestPermission() }) { Text(tr("Request permission")) }
                     Spacer(Modifier.padding(4.dp))
                     Button(onClick = {
                         scope.launch {
                             ShizukuHelper(context).setResolution(1280, 720, 320, scope)
                             status = "Shizuku: resolution set, will revert in 10s"
                         }
-                    }) { Text("720p test (10s)") }
+                    }) { Text(tr("720p test (10s)")) }
                 }
             }
         }
         item {
-            Text("Focus & protection", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Focus & protection"), color = Color.White, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = keepScreen, onCheckedChange = { keepScreen = it })
-                Text("Keep screen on", color = Color.White)
+                Text(tr("Keep screen on"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = immersive, onCheckedChange = { immersive = it })
-                Text("Immersive mode", color = Color.White)
+                Text(tr("Immersive mode"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = gestureGuard, onCheckedChange = { gestureGuard = it })
-                Text("Gesture guard (edge exclusion)", color = Color.White)
+                Text(tr("Gesture guard (edge exclusion)"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = lockRotation, onCheckedChange = { lockRotation = it })
-                Text("Lock rotation", color = Color.White)
+                Text(tr("Lock rotation"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = dnd, onCheckedChange = {
@@ -202,19 +203,19 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
                     status = if (ok) (if (it) "Do Not Disturb on" else "Do Not Disturb off")
                     else "DND permission not granted"
                 })
-                Text("Do Not Disturb", color = Color.White)
+                Text(tr("Do Not Disturb"), color = Color.White)
                 if (!GameBoost.isDndGranted(context)) {
                     TextButton(onClick = {
                         try {
                             context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                         } catch (_: Exception) { }
-                    }) { Text("Grant") }
+                    }) { Text(tr("Grant")) }
                 }
             }
         }
         item {
             Button(onClick = { if (selectedGame.isNotEmpty()) saveBoost(selectedGame) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Save boost settings")
+                Text(tr("Save boost settings"))
             }
             if (status.isNotEmpty()) Text(status, color = Color(0xFF34D399))
             Button(onClick = {
@@ -224,19 +225,19 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
                         status = "Cleaned"
                     }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Clean cache (temp + logs)") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Clean cache (temp + logs)")) }
         }
         item {
-            Text("HUD monitor (live)", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("HUD monitor (live)"), color = Color.White, fontWeight = FontWeight.Bold)
             HudMonitor(running = true, fpsLimit = fpsLimit, onStats = { hudState = it })
             Text(
                 "FPS ${String.format("%.0f", hudState.fps)} · 1% low ${String.format("%.0f", hudState.low1Pct)} · RAM ${hudState.ramUsedMb}MB · ${String.format("%.1f", hudState.batteryTempC)}°C · ${GameBoost.thermalLabel(hudState.thermal)}",
                 color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp
             )
-            if (hudState.thermal >= 2) Text("Device is hot — throttling possible", color = Color(0xFFFBBF24))
+            if (hudState.thermal >= 2) Text(tr("Device is hot — throttling possible"), color = Color(0xFFFBBF24))
         }
         item {
-            Text("Sessions", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Sessions"), color = Color.White, fontWeight = FontWeight.Bold)
             sessions.take(10).forEach { s ->
                 Text(
                     "${s.gameName} · ${s.durationMs / 1000}s · avg ${String.format("%.1f", s.avgFps)} · min ${String.format("%.1f", s.minFps)} · peak ${String.format("%.1f", s.peakTempC)}°C",

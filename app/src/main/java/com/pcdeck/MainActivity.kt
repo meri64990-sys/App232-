@@ -29,6 +29,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,11 +44,14 @@ import androidx.compose.ui.unit.dp
 import com.pcdeck.data.ContainerManager
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.runner.RunnerActivity
+import com.pcdeck.ui.L10n
+import com.pcdeck.ui.LocalLang
 import com.pcdeck.ui.screens.BoostScreen
 import com.pcdeck.ui.screens.ControlScreen
 import com.pcdeck.ui.screens.FilesScreen
 import com.pcdeck.ui.screens.LibraryScreen
 import com.pcdeck.ui.screens.SettingsScreen
+import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.BgDeep
 import com.pcdeck.ui.theme.PCDeckTheme
 
@@ -66,18 +70,26 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val store = remember { SettingsStore(context) }
             var accent by remember { mutableStateOf(store.accent) }
-            PCDeckTheme(accent = accent) {
-                PCDeckRoot(
-                    store = store,
-                    onAccent = { accent = it; store.accent = it }
-                )
+            var lang by remember { mutableStateOf(store.language) }
+            CompositionLocalProvider(LocalLang provides lang) {
+                PCDeckTheme(accent = accent) {
+                    PCDeckRoot(
+                        store = store,
+                        onAccent = { accent = it; store.accent = it },
+                        onLang = { lang = it; store.language = it }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PCDeckRoot(store: SettingsStore, onAccent: (String) -> Unit) {
+private fun PCDeckRoot(
+    store: SettingsStore,
+    onAccent: (String) -> Unit,
+    onLang: (String) -> Unit
+) {
     val context = LocalContext.current
     var tab by remember { mutableStateOf(Tab.LIBRARY) }
     var storageUri by remember { mutableStateOf(store.rootUri) }
@@ -114,13 +126,13 @@ private fun PCDeckRoot(store: SettingsStore, onAccent: (String) -> Unit) {
                         NavigationRailItem(
                             selected = tab == t,
                             onClick = { tab = t },
-                            icon = { Icon(t.icon, contentDescription = t.label) },
-                            label = { Text(t.label) }
+                            icon = { Icon(t.icon, contentDescription = tr(t.label)) },
+                            label = { Text(tr(t.label)) }
                         )
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
-                    TabContent(tab, storageUri, manager, store, openGame, { pickTree.launch(null) }, onAccent)
+                    TabContent(tab, storageUri, manager, store, openGame, { pickTree.launch(null) }, onAccent, onLang)
                 }
             }
         } else {
@@ -132,15 +144,15 @@ private fun PCDeckRoot(store: SettingsStore, onAccent: (String) -> Unit) {
                             NavigationBarItem(
                                 selected = tab == t,
                                 onClick = { tab = t },
-                                icon = { Icon(t.icon, contentDescription = t.label) },
-                                label = { Text(t.label) }
+                                icon = { Icon(t.icon, contentDescription = tr(t.label)) },
+                                label = { Text(tr(t.label)) }
                             )
                         }
                     }
                 }
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
-                    TabContent(tab, storageUri, manager, store, openGame, { pickTree.launch(null) }, onAccent)
+                    TabContent(tab, storageUri, manager, store, openGame, { pickTree.launch(null) }, onAccent, onLang)
                 }
             }
         }
@@ -155,7 +167,8 @@ private fun TabContent(
     store: SettingsStore,
     openGame: (String, String, String, String) -> Unit,
     pickStorage: () -> Unit,
-    onAccent: (String) -> Unit
+    onAccent: (String) -> Unit,
+    onLang: (String) -> Unit
 ) {
     when (tab) {
         Tab.LIBRARY -> LibraryScreen(
@@ -173,6 +186,11 @@ private fun TabContent(
         )
         Tab.CONTROL -> ControlScreen(store = store, manager = manager, storageUri = storageUri)
         Tab.BOOST -> BoostScreen(store = store, manager = manager, storageUri = storageUri)
-        Tab.SETTINGS -> SettingsScreen(store = store, onAccent = onAccent, onPickStorage = pickStorage)
+        Tab.SETTINGS -> SettingsScreen(
+            store = store,
+            onAccent = onAccent,
+            onPickStorage = pickStorage,
+            onLang = onLang
+        )
     }
 }

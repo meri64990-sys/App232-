@@ -39,6 +39,7 @@ import com.pcdeck.control.ControlProfile
 import com.pcdeck.control.GamepadHandler
 import com.pcdeck.data.ContainerManager
 import com.pcdeck.data.SettingsStore
+import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.SurfaceCard
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -76,14 +77,14 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Control Mapper", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Control Mapper"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(
                 "Multitouch: stick + camera + buttons without sticking. WASD joystick, trackpad, gyro, macros, Quick Wheel.",
                 color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp
             )
         }
         item {
-            Text("Presets", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Presets"), color = Color.White, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("fps" to "FPS", "rpg" to "RPG", "strategy" to "Strategy", "platformer" to "Platformer", "racing" to "Racing").forEach { (id, label) ->
                     TextButton(onClick = {
@@ -94,28 +95,28 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
             }
         }
         item {
-            OutlinedTextField(value = profileName, onValueChange = { profileName = it }, label = { Text("Profile name") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = profileName, onValueChange = { profileName = it }, label = { Text(tr("Profile name")) }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             Row {
                 Button(onClick = {
                     val updated = profile.copy(name = profileName)
                     store.setProfileJson(profileName, updated.toJson())
                     status = "Profile saved"
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
                 Spacer(Modifier.padding(4.dp))
                 Button(onClick = {
                     scope.launch {
                         val uri = manager.exportProfile(profile.toJson().toString(2), "$profileName.json")
                         status = if (uri != null) "Profile exported" else "Export failed"
                     }
-                }) { Text("Export") }
+                }) { Text(tr("Export")) }
                 Spacer(Modifier.padding(4.dp))
-                Button(onClick = { pickProfile.launch(arrayOf("application/json")) }) { Text("Import") }
+                Button(onClick = { pickProfile.launch(arrayOf("application/json")) }) { Text(tr("Import")) }
             }
             if (status.isNotEmpty()) Text(status, color = Color(0xFF34D399))
         }
         item {
-            Text("Joystick WASD", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Joystick WASD"), color = Color.White, fontWeight = FontWeight.Bold)
             Text("Radius: ${profile.joystickRadius.toInt()}px")
             Slider(value = profile.joystickRadius, onValueChange = { profile = profile.copy(joystickRadius = it) }, valueRange = 60f..200f)
             Text("Dead zone: ${String.format("%.2f", profile.deadZone)}")
@@ -124,25 +125,25 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
             Slider(value = profile.sensitivity, onValueChange = { profile = profile.copy(sensitivity = it) }, valueRange = 0.2f..3f)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = profile.autoSprint, onCheckedChange = { profile = profile.copy(autoSprint = it) })
-                Text("Auto-Sprint >85% (holds Shift)", color = Color.White)
+                Text(tr("Auto-Sprint >85% (holds Shift)"), color = Color.White)
             }
         }
         item {
-            Text("Trackpad camera", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Trackpad camera"), color = Color.White, fontWeight = FontWeight.Bold)
             Text("Sensitivity: ${String.format("%.2f", profile.trackpadSensitivity)}")
             Slider(value = profile.trackpadSensitivity, onValueChange = { profile = profile.copy(trackpadSensitivity = it) }, valueRange = 0.2f..3f)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = profile.invertY, onCheckedChange = { profile = profile.copy(invertY = it) })
-                Text("Invert Y", color = Color.White)
+                Text(tr("Invert Y"), color = Color.White)
             }
         }
         item {
-            Text("Gyro aim", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Gyro aim"), color = Color.White, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = profile.gyroEnabled, onCheckedChange = { profile = profile.copy(gyroEnabled = it) })
-                Text("Enabled", color = Color.White)
+                Text(tr("Enabled"), color = Color.White)
                 Spacer(Modifier.padding(8.dp))
-                Button(onClick = { status = "Gyro calibrated" }) { Text("Calibrate") }
+                Button(onClick = { status = "Gyro calibrated" }) { Text(tr("Calibrate")) }
             }
             Text("Sensitivity: ${String.format("%.2f", profile.gyroSensitivity)}")
             Slider(value = profile.gyroSensitivity, onValueChange = { profile = profile.copy(gyroSensitivity = it) }, valueRange = 0.2f..3f)
@@ -160,7 +161,7 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
                     }
                     TextButton(onClick = {
                         profile = profile.copy(buttons = profile.buttons.filter { it.id != b.id })
-                    }) { Text("Remove") }
+                    }) { Text(tr("Remove")) }
                 }
                 Spacer(Modifier.height(4.dp))
             }
@@ -173,33 +174,33 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
                             x = 0.8f, y = 0.7f
                         )
                     )
-                }) { Text("Add button") }
+                }) { Text(tr("Add button")) }
                 Spacer(Modifier.padding(4.dp))
                 Button(onClick = {
                     profile = profile.copy(buttons = profile.buttons.map {
                         if (it.mode == com.pcdeck.control.ButtonMode.HOLD) it.copy(mode = com.pcdeck.control.ButtonMode.TOGGLE)
                         else it.copy(mode = com.pcdeck.control.ButtonMode.HOLD)
                     })
-                }) { Text("Toggle Hold/Toggle") }
+                }) { Text(tr("Toggle Hold/Toggle")) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = profile.haptic, onCheckedChange = { profile = profile.copy(haptic = it) })
-                Text("Haptic feedback", color = Color.White)
+                Text(tr("Haptic feedback"), color = Color.White)
             }
         }
         item {
-            Text("Quick Wheel keys", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Quick Wheel keys"), color = Color.White, fontWeight = FontWeight.Bold)
             Text(profile.wheelKeys.joinToString(", "), color = Color.White.copy(alpha = 0.7f))
             Row {
                 Button(onClick = {
                     profile = profile.copy(wheelKeys = listOf("I", "M", "F5", "Esc", "Tab", "Enter"))
-                }) { Text("Reset wheel") }
+                }) { Text(tr("Reset wheel")) }
             }
         }
         item {
-            Text("Bind to container (manifest.json)", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Bind to container (manifest.json)"), color = Color.White, fontWeight = FontWeight.Bold)
             if (containers.isEmpty()) {
-                Text("No containers. Create one in Library first.", color = Color.White.copy(alpha = 0.6f))
+                Text(tr("No containers. Create one in Library first."), color = Color.White.copy(alpha = 0.6f))
             } else {
                 containers.forEach { c ->
                     Row(
@@ -219,23 +220,23 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
             }
         }
         item {
-            Text("Physical gamepad", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Physical gamepad"), color = Color.White, fontWeight = FontWeight.Bold)
             if (gamepads.isEmpty()) {
-                Text("No gamepad detected. Connect Bluetooth/USB controller.", color = Color.White.copy(alpha = 0.6f))
+                Text(tr("No gamepad detected. Connect Bluetooth/USB controller."), color = Color.White.copy(alpha = 0.6f))
             } else {
                 gamepads.forEach { d ->
                     Text(GamepadHandler.describe(d), color = Color.White)
                 }
             }
-            Button(onClick = { gamepads = GamepadHandler.listGamepads() }) { Text("Rescan") }
+            Button(onClick = { gamepads = GamepadHandler.listGamepads() }) { Text(tr("Rescan")) }
         }
         item {
-            Text("Combos: Shift+W, Ctrl+C, Alt+F4 (safe close) are dispatched as KeyboardEvent in WebView.", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Combos: Shift+W, Ctrl+C, Alt+F4 (safe close) are dispatched as KeyboardEvent in WebView."), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             Button(onClick = {
                 // Demo combo dispatch note: real dispatch happens in Runner via KeyMapper.comboJs.
                 status = "Combo ready in game runner"
-            }, modifier = Modifier.fillMaxWidth()) { Text("Test combo") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Test combo")) }
         }
     }
 }

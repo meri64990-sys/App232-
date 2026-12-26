@@ -1,5 +1,6 @@
 package com.pcdeck.ui.screens
 
+import com.pcdeck.ui.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,12 +27,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pcdeck.data.SettingsStore
+import com.pcdeck.ui.L10n
+import com.pcdeck.ui.LocalLang
 
 @Composable
-fun SettingsScreen(store: SettingsStore, onAccent: (String) -> Unit, onPickStorage: () -> Unit) {
+fun SettingsScreen(
+    store: SettingsStore,
+    onAccent: (String) -> Unit,
+    onPickStorage: () -> Unit,
+    onLang: (String) -> Unit
+) {
     val context = LocalContext.current
     var accent by remember { mutableStateOf(store.accent) }
-    var lang by remember { mutableStateOf(store.language) }
+    val lang = LocalLang.current
     var haptic by remember { mutableStateOf(store.hapticEnabled) }
     var reduceAnim by remember { mutableStateOf(store.reduceAnimations) }
     var autoBackup by remember { mutableStateOf(store.autoBackupSaves) }
@@ -39,58 +47,62 @@ fun SettingsScreen(store: SettingsStore, onAccent: (String) -> Unit, onPickStora
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Settings", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Settings"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         item {
-            Text("Accent theme", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Accent theme"), color = Color.White, fontWeight = FontWeight.Bold)
             Row {
                 listOf("cyan" to "Cyan", "amber" to "Amber", "emerald" to "Emerald", "purple" to "Purple").forEach { (id, label) ->
                     TextButton(onClick = { accent = id; store.accent = id; onAccent(id) }) {
-                        Text(if (accent == id) "● $label" else "○ $label")
+                        Text(if (accent == id) "● " + tr(label) else "○ " + tr(label))
                     }
                 }
             }
         }
         item {
-            Text("Language", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Language"), color = Color.White, fontWeight = FontWeight.Bold)
             Row {
-                TextButton(onClick = { lang = "ru"; store.language = "ru" }) { Text(if (lang == "ru") "● Russian" else "○ Russian") }
-                TextButton(onClick = { lang = "en"; store.language = "en" }) { Text(if (lang == "en") "● English" else "○ English") }
+                TextButton(onClick = { onLang(L10n.RU) }) {
+                    Text(if (lang == L10n.RU) "● " + tr("Russian") else "○ " + tr("Russian"))
+                }
+                TextButton(onClick = { onLang(L10n.EN) }) {
+                    Text(if (lang == L10n.EN) "● " + tr("English") else "○ " + tr("English"))
+                }
             }
-            Text("Restart the app to apply language (system locale).", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Language applies instantly."), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = haptic, onCheckedChange = { haptic = it; store.hapticEnabled = it })
-                Text("Haptic feedback", color = Color.White)
+                Text(tr("Haptic feedback"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = reduceAnim, onCheckedChange = { reduceAnim = it; store.reduceAnimations = it })
-                Text("Reduce animations (Game Boost)", color = Color.White)
+                Text(tr("Reduce animations (Game Boost)"), color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = autoBackup, onCheckedChange = { autoBackup = it; store.autoBackupSaves = it })
-                Text("Auto-backup saves on exit", color = Color.White)
+                Text(tr("Auto-backup saves on exit"), color = Color.White)
             }
             Text("Keep copies: $backupLimit", color = Color.White)
             Row {
-                Button(onClick = { backupLimit = (backupLimit - 1).coerceAtLeast(1); store.backupLimit = backupLimit }) { Text("-") }
+                Button(onClick = { backupLimit = (backupLimit - 1).coerceAtLeast(1); store.backupLimit = backupLimit }) { Text(tr("-")) }
                 Spacer(Modifier.padding(4.dp))
-                Button(onClick = { backupLimit = (backupLimit + 1).coerceAtMost(20); store.backupLimit = backupLimit }) { Text("+") }
+                Button(onClick = { backupLimit = (backupLimit + 1).coerceAtMost(20); store.backupLimit = backupLimit }) { Text(tr("+")) }
             }
         }
         item {
-            Button(onClick = onPickStorage, modifier = Modifier.fillMaxWidth()) { Text("Change storage folder") }
+            Button(onClick = onPickStorage, modifier = Modifier.fillMaxWidth()) { Text(tr("Change storage folder")) }
             Text("Current: ${store.rootUri ?: "not set"}", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
         item {
-            Text("About", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("About"), color = Color.White, fontWeight = FontWeight.Bold)
             Text(
                 "PC Deck — universal console launcher, container manager and file hub for any Android phone or tablet. Honest launch: HTML5/WebGL, text, PDF, DOCX, ZIP, media and external backends via Intent. No fake x86_64 execution.",
                 color = Color.White.copy(alpha = 0.8f)
             )
             Spacer(Modifier.height(8.dp))
-            Text("Version 1.0.0 · minSdk 26 · targetSdk 35", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Version 1.0.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
     }
 }

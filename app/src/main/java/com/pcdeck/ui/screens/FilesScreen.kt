@@ -40,6 +40,7 @@ import com.pcdeck.data.FileEntry
 import com.pcdeck.data.FileHub
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.data.formatBytes
+import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.SurfaceCard
 import kotlinx.coroutines.launch
 
@@ -82,9 +83,9 @@ fun FilesScreen(
     if (storageUri == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Select storage folder first", color = Color.White)
+                Text(tr("Select storage folder first"), color = Color.White)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onPickStorage) { Text("Choose PCDeck folder") }
+                Button(onClick = onPickStorage) { Text(tr("Choose PCDeck folder")) }
             }
         }
         return
@@ -93,11 +94,11 @@ fun FilesScreen(
     val filtered = if (query.isBlank()) entries else entries.filter { it.name.contains(query, ignoreCase = true) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("File Hub", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(tr("File Hub"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = query, onValueChange = { query = it },
-            label = { Text("Search files…") }, modifier = Modifier.fillMaxWidth()
+            label = { Text(tr("Search files…")) }, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -118,9 +119,9 @@ fun FilesScreen(
                 scope.launch {
                     entries = hub.search(storageUri, query, category)
                 }
-            }) { Text("Search") }
+            }) { Text(tr("Search")) }
             Spacer(Modifier.padding(4.dp))
-            Button(onClick = { showDiagnostics = true }) { Text("Diagnostics") }
+            Button(onClick = { showDiagnostics = true }) { Text(tr("Diagnostics")) }
         }
         Spacer(Modifier.height(8.dp))
         if (loading) {
@@ -159,13 +160,13 @@ fun FilesScreen(
             }
         }
         if (favorites.isNotEmpty()) {
-            Text("Favorites", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Favorites"), color = Color.White, fontWeight = FontWeight.Bold)
             favorites.take(5).forEach { f ->
                 Text(f.substringAfterLast("/"), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
             }
         }
         if (recent.isNotEmpty()) {
-            Text("Recent", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("Recent"), color = Color.White, fontWeight = FontWeight.Bold)
             recent.take(5).forEach { r ->
                 Text(r.substringAfterLast("/"), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
             }
@@ -264,20 +265,20 @@ private fun FileActionsDialog(
             Column {
                 Text("${formatBytes(entry.sizeBytes)} · ${entry.mimeType ?: ""}")
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text("Open / Preview") }
+                Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text(tr("Open / Preview")) }
                 Spacer(Modifier.height(6.dp))
                 Row {
-                    Button(onClick = onCopy) { Text("Copy") }
+                    Button(onClick = onCopy) { Text(tr("Copy")) }
                     Spacer(Modifier.padding(4.dp))
-                    Button(onClick = onMove) { Text("Move") }
+                    Button(onClick = onMove) { Text(tr("Move")) }
                 }
                 Row {
-                    Button(onClick = onArchive) { Text("Archive") }
+                    Button(onClick = onArchive) { Text(tr("Archive")) }
                     Spacer(Modifier.padding(4.dp))
-                    Button(onClick = onDelete) { Text("Delete") }
+                    Button(onClick = onDelete) { Text(tr("Delete")) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } }
     )
 }

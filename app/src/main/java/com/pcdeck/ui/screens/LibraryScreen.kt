@@ -57,6 +57,7 @@ import com.pcdeck.data.SettingsStore
 import com.pcdeck.data.StorageBreakdown
 import com.pcdeck.data.formatBytes
 import com.pcdeck.data.formatDuration
+import com.pcdeck.ui.tr
 import com.pcdeck.ui.theme.SurfaceCard
 import com.pcdeck.ui.theme.SurfaceCard2
 import kotlinx.coroutines.Dispatchers
@@ -101,14 +102,14 @@ fun LibraryScreen(
     if (storageUri == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text("Storage folder not selected", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Storage folder not selected"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Pick a folder in shared storage (e.g. PCDeck/). Files stay visible to you and other emulators without Android/data locks.",
                     color = Color.White.copy(alpha = 0.7f)
                 )
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = onPickStorage) { Text("Choose PCDeck folder") }
+                Button(onClick = onPickStorage) { Text(tr("Choose PCDeck folder")) }
             }
         }
         return
@@ -118,7 +119,7 @@ fun LibraryScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Text("Library", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Library"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text("Storage ready · ${containers.size} containers", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
         }
@@ -129,7 +130,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp)) {
-                    Text("Continue playing", color = Color(0xFF22D3EE), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Continue playing"), color = Color(0xFF22D3EE), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     if (lastGame != null) {
                         Text(lastGame.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -147,22 +148,22 @@ fun LibraryScreen(
                                 lastGame.name, lastGame.manifest.mainFile,
                                 lastGame.manifest.launchType, lastGame.uriString
                             )
-                        }) { Text("Play") }
+                        }) { Text(tr("Play")) }
                     } else {
-                        Text("No game launched yet. Add a game to start.", color = Color.White.copy(alpha = 0.7f))
+                        Text(tr("No game launched yet. Add a game to start."), color = Color.White.copy(alpha = 0.7f))
                     }
                 }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { showCreate = true }) { Text("Add game") }
-                Button(onClick = { showImport = true }) { Text("Import") }
-                Button(onClick = { scope.launch { refresh() } }) { Text("Scan") }
+                Button(onClick = { showCreate = true }) { Text(tr("Add game")) }
+                Button(onClick = { showImport = true }) { Text(tr("Import")) }
+                Button(onClick = { scope.launch { refresh() } }) { Text(tr("Scan")) }
             }
         }
         item {
-            Text("Categories", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Categories"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listOf("All", "Games", "Launchers", "Apps", "Archives")) { cat ->
@@ -178,7 +179,7 @@ fun LibraryScreen(
                     CircularProgressIndicator(color = Color(0xFF22D3EE))
                 }
             } else if (containers.isEmpty()) {
-                Text("Library is empty. Import your first game.", color = Color.White.copy(alpha = 0.7f))
+                Text(tr("Library is empty. Import your first game."), color = Color.White.copy(alpha = 0.7f))
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
@@ -200,7 +201,7 @@ fun LibraryScreen(
             }
         }
         item {
-            Text("External backends", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("External backends"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             backends.forEach { b ->
                 Row(
@@ -217,7 +218,7 @@ fun LibraryScreen(
                     }
                     if (b.installed) {
                         Button(onClick = { BackendDetector(context).launchBackend(b.packageName, null, null) }) {
-                            Text("Launch")
+                            Text(tr("Launch"))
                         }
                     }
                 }
@@ -225,13 +226,13 @@ fun LibraryScreen(
             }
         }
         item {
-            Text("Storage analyzer", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Storage analyzer"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Button(onClick = {
                 scope.launch {
                     duplicates = com.pcdeck.data.StorageAnalyzer(context).findDuplicates(storageUri)
                 }
-            }) { Text("Find duplicates") }
+            }) { Text(tr("Find duplicates")) }
             if (duplicates.isNotEmpty()) {
                 duplicates.forEach { d ->
                     Text(
@@ -382,15 +383,15 @@ private fun CreateContainerDialog(onDismiss: () -> Unit, onCreate: (String, Stri
     var launchExpanded by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New container") },
+        title = { Text(tr("New container")) },
         text = {
             Column {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Container name") })
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr("Container name")) })
                 Spacer(Modifier.height(8.dp))
                 ExposedDropdownMenuBox(expanded = typeExpanded, onExpandedChange = { typeExpanded = !typeExpanded }) {
                     OutlinedTextField(
                         value = type, onValueChange = {}, readOnly = true,
-                        label = { Text("Type") }, modifier = Modifier.menuAnchor(),
+                        label = { Text(tr("Type")) }, modifier = Modifier.menuAnchor(),
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeExpanded) }
                     )
                     ExposedDropdownMenu(expanded = typeExpanded, onDismissRequest = { typeExpanded = false }) {
@@ -403,7 +404,7 @@ private fun CreateContainerDialog(onDismiss: () -> Unit, onCreate: (String, Stri
                 ExposedDropdownMenuBox(expanded = launchExpanded, onExpandedChange = { launchExpanded = !launchExpanded }) {
                     OutlinedTextField(
                         value = launch, onValueChange = {}, readOnly = true,
-                        label = { Text("Launch type") }, modifier = Modifier.menuAnchor(),
+                        label = { Text(tr("Launch type")) }, modifier = Modifier.menuAnchor(),
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(launchExpanded) }
                     )
                     ExposedDropdownMenu(expanded = launchExpanded, onDismissRequest = { launchExpanded = false }) {
@@ -415,9 +416,9 @@ private fun CreateContainerDialog(onDismiss: () -> Unit, onCreate: (String, Stri
             }
         },
         confirmButton = {
-            Button(onClick = { if (name.isNotBlank()) onCreate(name.trim(), type, launch) }) { Text("Create") }
+            Button(onClick = { if (name.isNotBlank()) onCreate(name.trim(), type, launch) }) { Text(tr("Create")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -444,7 +445,7 @@ private fun ImportDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Smart import") },
+        title = { Text(tr("Smart import")) },
         text = {
             Column {
                 Row {
@@ -452,7 +453,7 @@ private fun ImportDialog(
                     TextButton(onClick = { mode = "existing" }) { Text(if (mode == "existing") "● Existing" else "○ Existing") }
                 }
                 if (mode == "new") {
-                    OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text("Container name") })
+                    OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(tr("Container name")) })
                 } else {
                     Text("Target container: $target", color = Color.White)
                     Text("Target subfolder: $sub", color = Color.White)
@@ -475,16 +476,16 @@ private fun ImportDialog(
             Row {
                 if (mode == "new") {
                     Button(onClick = { if (newName.isNotBlank()) onCreateNew(newName.trim(), "game", "html") }) {
-                        Text("Create")
+                        Text(tr("Create"))
                     }
                 } else {
-                    Button(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text("Choose file / archive") }
+                    Button(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text(tr("Choose file / archive")) }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = { pickTree.launch(null) }) { Text("Choose folder") }
+                    Button(onClick = { pickTree.launch(null) }) { Text(tr("Choose folder")) }
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -533,7 +534,7 @@ private fun ContainerDetailDialog(
                     Text("Control profile: ${container.manifest.controlProfile.ifEmpty { "—" }}")
                     Text("Boost: ${container.manifest.boostProfile} · ${container.manifest.renderScale}% · FPS ${container.manifest.fpsLimit}")
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text("Play") }
+                    Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(tr("Play")) }
                     Spacer(Modifier.height(8.dp))
                 }
                 item {
@@ -541,7 +542,7 @@ private fun ContainerDetailDialog(
                     dlc.forEach { d ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(d.name, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { onCheckHash(d.uriString) }) { Text("SHA-256") }
+                            TextButton(onClick = { onCheckHash(d.uriString) }) { Text(tr("SHA-256")) }
                         }
                     }
                     Text("Mods (${mods.size})", fontWeight = FontWeight.Bold)
@@ -550,13 +551,13 @@ private fun ContainerDetailDialog(
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(m.name, modifier = Modifier.weight(1f))
                             Switch(checked = enabled, onCheckedChange = { onToggleMod(m.name) })
-                            TextButton(onClick = { onCheckHash(m.uriString) }) { Text("SHA-256") }
+                            TextButton(onClick = { onCheckHash(m.uriString) }) { Text(tr("SHA-256")) }
                         }
                     }
                 }
                 item {
                     breakdown?.let { bd ->
-                        Text("Storage breakdown", fontWeight = FontWeight.Bold)
+                        Text(tr("Storage breakdown"), fontWeight = FontWeight.Bold)
                         bd.asMap().forEach { (k, v) ->
                             Row(Modifier.fillMaxWidth()) {
                                 Text(k, modifier = Modifier.weight(1f))
@@ -566,17 +567,17 @@ private fun ContainerDetailDialog(
                     }
                     Spacer(Modifier.height(8.dp))
                     Row {
-                        Button(onClick = onClean) { Text("Clean logs+temp") }
+                        Button(onClick = onClean) { Text(tr("Clean logs+temp")) }
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = onBackup) { Text("Backup") }
+                        Button(onClick = onBackup) { Text(tr("Backup")) }
                     }
                     Row {
-                        Button(onClick = onClone) { Text("Clone") }
+                        Button(onClick = onClone) { Text(tr("Clone")) }
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = onShowFolder) { Text("Show in folder") }
+                        Button(onClick = onShowFolder) { Text(tr("Show in folder")) }
                     }
                     if (logsText.isNotEmpty()) {
-                        Text("Logs / hash:", fontWeight = FontWeight.Bold)
+                        Text(tr("Logs / hash:"), fontWeight = FontWeight.Bold)
                         Text(logsText.take(2000), fontSize = 11.sp)
                     }
                 }
@@ -584,11 +585,11 @@ private fun ContainerDetailDialog(
         },
         confirmButton = {
             if (confirmDelete) {
-                Button(onClick = onDelete) { Text("Confirm delete") }
+                Button(onClick = onDelete) { Text(tr("Confirm delete")) }
             } else {
-                TextButton(onClick = { confirmDelete = true }) { Text("Delete") }
+                TextButton(onClick = { confirmDelete = true }) { Text(tr("Delete")) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } }
     )
 }

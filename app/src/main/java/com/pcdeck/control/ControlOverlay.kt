@@ -1,5 +1,6 @@
 package com.pcdeck.control
 
+import com.pcdeck.ui.tr
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -96,7 +97,7 @@ fun ControlOverlay(
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text("◎", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(tr("◎"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         if (wheelOpen) {
             QuickWheel(
@@ -200,7 +201,7 @@ private fun Trackpad(
             },
         contentAlignment = Alignment.Center
     ) {
-        Text("CAM", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+        Text(tr("CAM"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
     }
 }
 
@@ -348,7 +349,7 @@ private fun GyroAim(
             },
         contentAlignment = Alignment.Center
     ) {
-        Text("GYRO", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(tr("GYRO"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 
