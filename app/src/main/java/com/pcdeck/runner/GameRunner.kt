@@ -1,0 +1,539 @@
+package com.pcdeck.runner
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.pcdeck.boost.GameBoost
+import com.pcdeck.boost.HudMonitor
+import com.pcdeck.boost.HudState
+import com.pcdeck.control.ControlOverlay
+import com.pcdeck.control.ControlProfile
+import com.pcdeck.control.KeyMapper
+import com.pcdeck.data.ContainerManager
+import com.pcdeck.data.SettingsStore
+import com.pcdeck.ui.theme.PCDeckTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.zip.ZipInputStream
+
+class RunnerActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        val gameName = intent.getStringExtra("game") ?: ""
+        val mainFile = intent.getStringExtra("mainFile") ?: ""
+        val launchType = intent.getStringExtra("launchType") ?: "html"
+        val containerUri = intent.getStringExtra("containerUri") ?: ""
+        setContent {
+            PCDeckTheme {
+                RunnerScreen(
+                    gameName = gameName,
+                    mainFile = mainFile,
+                    launchType = launchType,
+                    containerUri = containerUri,
+                    onExit = { finish() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun RunnerScreen(
+    gameName: String,
+    mainFile: String,
+    launchType: String,
+    containerUri: String,
+    onExit: () -> Unit
+) {
+    val context = LocalContext.current
+    val store = remember { SettingsStore(context) }
+    val manager = remember { ContainerManager(context, store) }
+    var profile by remember { mutableStateOf(ControlProfile.preset("fps")) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var hudVisible by remember { mutableStateOf(true) }
+    var gameBarOpen by remember { mutableStateOf(false) }
+    var renderScale by remember { mutableIntStateOf(100) }
+    var fpsLimit by remember { mutableIntStateOf(0) }
+    var gyroOn by remember { mutableStateOf(false) }
+    var hudState by remember { mutableStateOf(HudState()) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var sessionStart by remember { mutableStateOf(System.currentTimeMillis()) }
+    var fpsSamples by remember { mutableStateOf(mutableListOf<Double>()) }
+
+    LaunchedEffect(gameName) {
+        sessionStart = System.currentTimeMillis()
+        val saved = store.profileJson(gameName)
+        if (saved != null) {
+            try { profile = ControlProfile.fromJson(saved) } catch (_: Exception) { }
+        }
+        val boost = store.boostJson(gameName)
+        if (!boost.isNull) {
+            renderScale = boost.optInt("renderScale", 100)
+            fpsLimit = boost.optInt("fpsLimit", 0)
+        }
+        GameBoost.applyToActivity(context as android.app.Activity, GameBoost.profileDefaults(profile.name))
+    }
+
+    fun dispatchJs(js: String) {
+        webViewRef?.post { webViewRef?.evaluateJavascript(js, null) }
+    }
+
+    fun onKey(key: String, down: Boolean) {
+        if (key == "MouseLeft" || key == "MouseRight") {
+            val type = if (down) "mousedown" else "mouseup"
+            dispatchJs(
+                """
+                (function(){
+                  var e = new MouseEvent('$type', {button:${if (key == "MouseLeft") 0 else 2}, bubbles:true, cancelable:true});
+                  window.dispatchEvent(e); document.dispatchEvent(e);
+                })();
+                """.trimIndent()
+            )
+        } else {
+            KeyMapper.dispatchJs(::dispatchJs, key, if (down) "keydown" else "keyup")
+        }
+    }
+
+    fun onMove(x: Float, y: Float) {
+        val map = com.pcdeck.control.joystickToWasd(x, y)
+        for ((k, v) in map) {
+            KeyMapper.dispatchJs(::dispatchJs, k, if (v) "keydown" else "keyup")
+        }
+    }
+
+    fun onMouseMove(dx: Float, dy: Float) {
+        dispatchJs(
+            """
+            (function(){
+              var e = new MouseEvent('mousemove', {movementX:$dx, movementY:$dy, bubbles:true, cancelable:true});
+              window.dispatchEvent(e); document.dispatchEvent(e);
+            })();
+            """.trimIndent()
+        )
+    }
+
+    fun onWheel(key: String) {
+        KeyMapper.dispatchJs(::dispatchJs, key, "keydown")
+        KeyMapper.dispatchJs(::dispatchJs, key, "keyup")
+    }
+
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0D12))) {
+        when (launchType) {
+            "html" -> HtmlGameView(
+                gameName = gameName,
+                mainFile = mainFile,
+                containerUri = containerUri,
+                renderScale = renderScale,
+                upscaleFilter = "bilinear",
+                onReady = { wv -> webViewRef = wv; loading = false },
+                onError = { error = it; loading = false }
+            )
+            "text", "config" -> TextRunner(gameName, mainFile, containerUri)
+            "pdf" -> PdfRunner(gameName, mainFile, containerUri)
+            "media" -> MediaRunner(gameName, mainFile, containerUri)
+            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Unsupported launch type: $launchType", color = Color.White)
+            }
+        }
+
+        if (loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Color(0xFF22D3EE))
+            }
+        }
+        if (error != null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(error ?: "", color = Color.White)
+                    Button(onClick = onExit) { Text("Exit") }
+                }
+            }
+        }
+
+        // Control overlay (multitouch)
+        ControlOverlay(
+            profile = profile.copy(gyroEnabled = gyroOn),
+            visible = controlsVisible,
+            onKey = ::onKey,
+            onMove = ::onMove,
+            onMouseMove = ::onMouseMove,
+            onWheel = ::onWheel,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // HUD
+        if (hudVisible) {
+            HudMonitor(
+                running = true,
+                fpsLimit = fpsLimit,
+                onStats = {
+                    hudState = it
+                    fpsSamples.add(it.fps)
+                },
+                modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+            )
+        }
+
+        // Game Bar (swipe from edge simulated by top bar button + edge tap)
+        Row(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+            Button(onClick = { gameBarOpen = !gameBarOpen }) { Text("Game Bar") }
+            Button(onClick = { controlsVisible = !controlsVisible }) {
+                Text(if (controlsVisible) "Hide" else "Show")
+            }
+            Button(onClick = { hudVisible = !hudVisible }) { Text("HUD") }
+        }
+        if (gameBarOpen) {
+            GameBarPanel(
+                renderScale = renderScale,
+                fpsLimit = fpsLimit,
+                gyroOn = gyroOn,
+                onScale = { renderScale = it },
+                onFps = { fpsLimit = it },
+                onGyro = { gyroOn = it },
+                onBackup = {
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        com.pcdeck.data.BackupManager(context, store).backupSaves(gameName)
+                    }
+                },
+                onCleanCache = {
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        manager.cleanLogsTemp(gameName)
+                        withContext(Dispatchers.Main) {
+                            webViewRef?.clearCache(true)
+                        }
+                    }
+                },
+                onExit = {
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        val duration = System.currentTimeMillis() - sessionStart
+                        val avg = if (fpsSamples.isNotEmpty()) fpsSamples.average() else 0.0
+                        val min = fpsSamples.minOrNull() ?: 0.0
+                        store.addSession(
+                            com.pcdeck.data.SessionRecord(
+                                gameName, sessionStart, duration, avg, min, hudState.peakTempC
+                            )
+                        )
+                        manager.updateManifestByName(gameName) { m ->
+                            m.copy(
+                                totalPlayMs = m.totalPlayMs + duration,
+                                lastPlayedMs = System.currentTimeMillis()
+                            )
+                        }
+                        if (store.autoBackupSaves) {
+                            com.pcdeck.data.BackupManager(context, store).backupSaves(gameName)
+                        }
+                        store.lastGame = gameName
+                    }
+                    onExit()
+                },
+                modifier = Modifier.align(Alignment.CenterEnd).padding(12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HtmlGameView(
+    gameName: String,
+    mainFile: String,
+    containerUri: String,
+    renderScale: Int,
+    upscaleFilter: String,
+    onReady: (WebView) -> Unit,
+    onError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    LaunchedEffect(renderScale) {
+        if (renderScale != 100) {
+            webView?.evaluateJavascript(GameBoost.webViewScaleJs(renderScale, upscaleFilter), null)
+        }
+    }
+    AndroidView(
+        factory = { ctx ->
+            WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                settings.allowContentAccess = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.setSupportZoom(true)
+                settings.builtInZoomControls = true
+                settings.displayZoomControls = false
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        view?.evaluateJavascript(GameBoost.webViewScaleJs(renderScale, upscaleFilter), null)
+                    }
+                }
+                webView = this
+                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                            ctx, Uri.parse(containerUri)
+                        )
+                        val appDir = root?.findFile("app")
+                        val mainDoc = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+                        val htmlFile = mainDoc ?: appDir?.listFiles()?.firstOrNull {
+                            (it.name ?: "").endsWith(".html", ignoreCase = true)
+                        }
+                        val zipFile = mainDoc ?: appDir?.listFiles()?.firstOrNull {
+                            (it.name ?: "").endsWith(".zip", ignoreCase = true)
+                        }
+                        val tmpDir = File(ctx.cacheDir, "pcdeck_$gameName")
+                        tmpDir.deleteRecursively()
+                        tmpDir.mkdirs()
+                        if (htmlFile != null && (htmlFile.name ?: "").endsWith(".html", ignoreCase = true)) {
+                            val dest = File(tmpDir, htmlFile.name ?: "index.html")
+                            ctx.contentResolver.openInputStream(htmlFile.uri)?.use { input ->
+                                dest.outputStream().use { out -> input.copyTo(out) }
+                            }
+                            withContext(Dispatchers.Main) {
+                                loadUrl("file://${dest.absolutePath}")
+                                onReady(this@apply)
+                            }
+                        } else if (zipFile != null && (zipFile.name ?: "").endsWith(".zip", ignoreCase = true)) {
+                            ctx.contentResolver.openInputStream(zipFile.uri)?.use { input ->
+                                ZipInputStream(input).use { zip ->
+                                    var e = zip.nextEntry
+                                    while (e != null) {
+                                        val outFile = File(tmpDir, e.name)
+                                        outFile.parentFile?.mkdirs()
+                                        if (!e.isDirectory) {
+                                            outFile.outputStream().use { out -> zip.copyTo(out) }
+                                        }
+                                        zip.closeEntry()
+                                        e = zip.nextEntry
+                                    }
+                                }
+                            }
+                            val index = File(tmpDir, "index.html").takeIf { it.exists() }
+                                ?: tmpDir.walkTopDown().firstOrNull { it.name == "index.html" }
+                            if (index != null) {
+                                withContext(Dispatchers.Main) {
+                                    loadUrl("file://${index.absolutePath}")
+                                    onReady(this@apply)
+                                }
+                            } else {
+                                withContext(Dispatchers.Main) {
+                                    onError("index.html not found in archive")
+                                }
+                            }
+                        } else {
+                            withContext(Dispatchers.Main) {
+                                onError("No .html or .zip with index.html in app/")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) { onError(e.message ?: "Load failed") }
+                    }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+@Composable
+private fun TextRunner(gameName: String, mainFile: String, containerUri: String) {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    LaunchedEffect(gameName) {
+        withContext(Dispatchers.IO) {
+            val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                context, Uri.parse(containerUri)
+            )
+            val appDir = root?.findFile("app")
+            val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+            val target = f ?: appDir?.listFiles()?.firstOrNull { it.isFile }
+            if (target != null) {
+                val bytes = context.contentResolver.openInputStream(target.uri)?.use { it.readBytes() }
+                    ?: ByteArray(0)
+                text = String(bytes, Charsets.UTF_8)
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
+        items(text.lines()) { line -> Text(line, color = Color.White, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) {
+    val context = LocalContext.current
+    var page by remember { mutableIntStateOf(0) }
+    var pageCount by remember { mutableIntStateOf(0) }
+    var zoom by remember { mutableStateOf(1f) }
+    var renderer by remember { mutableStateOf<android.graphics.pdf.PdfRenderer?>(null) }
+    var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(gameName) {
+        withContext(Dispatchers.IO) {
+            val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                context, Uri.parse(containerUri)
+            )
+            val appDir = root?.findFile("app")
+            val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+            val target = f ?: appDir?.listFiles()?.firstOrNull {
+                (it.name ?: "").endsWith(".pdf", ignoreCase = true)
+            }
+            if (target != null) {
+                val fd = context.contentResolver.openFileDescriptor(target.uri, "r")
+                if (fd != null) {
+                    val r = android.graphics.pdf.PdfRenderer(fd)
+                    renderer = r
+                    pageCount = r.pageCount
+                    renderPage(r, page, zoom)
+                }
+            }
+        }
+    }
+    fun renderPage(r: android.graphics.pdf.PdfRenderer, p: Int, z: Float) {
+        if (p !in 0 until r.pageCount) return
+        val pg = r.openPage(p)
+        val w = (pg.width * z).toInt().coerceAtLeast(1)
+        val h = (pg.height * z).toInt().coerceAtLeast(1)
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        pg.render(bmp, null, null, pg.rect)
+        pg.close()
+        bitmap = bmp
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row {
+            Button(onClick = { if (page > 0) { page--; renderer?.let { renderPage(it, page, zoom) } } }) { Text("Prev") }
+            Text("Page ${page + 1} / $pageCount", color = Color.White, modifier = Modifier.padding(12.dp))
+            Button(onClick = { if (page < pageCount - 1) { page++; renderer?.let { renderPage(it, page, zoom) } } }) { Text("Next") }
+        }
+        Row {
+            Text("Zoom", color = Color.White, modifier = Modifier.padding(12.dp))
+            Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 0.5f..3f, modifier = Modifier.weight(1f))
+            Button(onClick = { renderer?.let { renderPage(it, page, zoom) } }) { Text("Apply") }
+        }
+        bitmap?.let {
+            androidx.compose.foundation.Image(
+                bitmap = androidx.compose.ui.graphics.asImageBitmap(it),
+                contentDescription = "PDF page",
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaRunner(gameName: String, mainFile: String, containerUri: String) {
+    val context = LocalContext.current
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var isVideo by remember { mutableStateOf(false) }
+    LaunchedEffect(gameName) {
+        withContext(Dispatchers.IO) {
+            val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                context, Uri.parse(containerUri)
+            )
+            val appDir = root?.findFile("app")
+            val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+            val target = f ?: appDir?.listFiles()?.firstOrNull { it.isFile }
+            if (target != null) {
+                uri = target.uri
+                val n = (target.name ?: "").lowercase()
+                isVideo = n.endsWith(".mp4") || n.endsWith(".webm") || n.endsWith(".mkv")
+            }
+        }
+    }
+    if (isVideo && uri != null) {
+        AndroidView(factory = { ctx ->
+            android.widget.VideoView(ctx).apply {
+                setVideoURI(uri)
+                android.widget.MediaController(ctx).also { setMediaController(it) }
+                start()
+            }
+        }, modifier = Modifier.fillMaxSize())
+    } else if (uri != null) {
+        var bmp by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+        LaunchedEffect(uri) {
+            withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri!!)?.use { input ->
+                    bmp = android.graphics.BitmapFactory.decodeStream(input)
+                }
+            }
+        }
+        bmp?.let {
+            androidx.compose.foundation.Image(
+                bitmap = androidx.compose.ui.graphics.asImageBitmap(it),
+                contentDescription = "Image",
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Composable
+private fun GameBarPanel(
+    renderScale: Int,
+    fpsLimit: Int,
+    gyroOn: Boolean,
+    onScale: (Int) -> Unit,
+    onFps: (Int) -> Unit,
+    onGyro: (Boolean) -> Unit,
+    onBackup: () -> Unit,
+    onCleanCache: () -> Unit,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(Color(0xFF141821), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .padding(16.dp)
+    ) {
+        Text("Game Bar", color = Color.White, style = MaterialTheme.typography.titleMedium)
+        Text("Resolution: $renderScale%", color = Color.White)
+        Slider(value = renderScale.toFloat(), onValueChange = { onScale(it.toInt()) }, valueRange = 50f..100f)
+        Text("FPS limit: ${if (fpsLimit == 0) "Unlimited" else fpsLimit}", color = Color.White)
+        Row {
+            GameBoost.FPS_PRESETS.forEach { fps ->
+                Button(onClick = { onFps(fps) }, modifier = Modifier.padding(2.dp)) {
+                    Text(if (fps == 0) "∞" else fps.toString())
+                }
+            }
+        }
+        Row {
+            Button(onClick = { onGyro(!gyroOn) }) { Text(if (gyroOn) "Gyro ON" else "Gyro OFF") }
+            Button(onClick = onBackup) { Text("Backup saves") }
+        }
+        Row {
+            Button(onClick = onCleanCache) { Text("Clean cache") }
+            Button(onClick = onExit) { Text("Exit game") }
+        }
+    }
+}

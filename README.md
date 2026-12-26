@@ -1,1 +1,55 @@
-# App232-
+# PC Deck
+
+Universal console launcher, container manager and file hub for any Android phone or tablet.
+Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35.
+
+## Features
+
+- **Unified file structure (SAF):** pick `PCDeck/` in shared storage once. Each game gets an isolated container:
+  `Games/<Name>/{app,dlc,mods,configs,saves,logs,temp,manifest.json}` plus `Apps/`, `Backups/`, `Profiles/`.
+- **Smart import:** new container or add to existing subfolder with auto `manifest.json` registration.
+- **DLC/Mods manager:** enable/disable mods (`.disabled`), name-conflict check, SHA-256 on demand, "Show in folder".
+- **Storage analyzer:** per-game breakdown, duplicate finder, 1-tap clean of `logs/`+`temp/`, export/clone/delete.
+- **Honest launch (no fake x86_64):** HTML5/WebGL (`.html` or `.zip` with `index.html`), text/config, PDF, DOCX, ZIP, media.
+  **Smart Backend Detection** via `<queries>`: Winlator, GameHub, RetroArch, PPSSPP, Dolphin, Moonlight, ScummVM via Intent.
+- **Control Mapper:** multitouch joystick WASD (radius/deadzone/sensitivity/Auto-Sprint >85%), camera trackpad,
+  gyro aim with calibration, Hold/Toggle/Turbo buttons, combos, Quick Wheel, gamepad remap, visual editor with presets
+  (FPS/RPG/Strategy/Platformer/Racing), profile bind via `manifest.json`, JSON export/import to `PCDeck/Profiles/`,
+  real `KeyboardEvent`/`MouseEvent` dispatch in WebView + haptics.
+- **Game Boost:** per-game Economy/Balance/Max, render-resolution scale 100/85/75/60/50% (WebView `devicePixelRatio` override + canvas scaling, Bilinear/Nearest),
+  FPS limit 30/45/60/90/120/Unlimited with frame pacing, optional Shizuku (`wm size/density`, 10s auto-revert, honest status),
+  immersive + keep-screen-on + gesture exclusion + DND, Game Bar overlay, draggable HUD (FPS + frametime sparkline + 1% low via Choreographer,
+  RAM, battery temp, thermal via `PowerManager.ThermalStatusListener`), session journal, 1-tap cache clean.
+- **File Hub:** explorer, favorites, recent, batch copy/move/delete/zip, search + filters (Games/DLC/Docs/Configs/Archives/Media/System),
+  config editor (`.ini/.cfg/.xml/.json/.txt/.log/.md/.csv`) with syntax-aware plain editor, find/replace, auto `.bak` in `configs/auto-backups/`, diff + 1-tap rollback,
+  Time-Machine saves (manual + auto on exit, zip with timestamp, limit, 1-click restore), PDF (`PdfRenderer` + zoom), DOCX (pure Kotlin ZIP+XML),
+  ZIP tree + preview + selective extract, media viewers, binary analyzer (magic bytes, MZ/PE32/PE32+, sections, strings), chunked HEX viewer, diagnostics + 1-tap report export.
+- **Design:** Steam Deck / ROG Ally dark aesthetic (`#0B0D12`, `#141821`/`#1B202C`, 1dp outlines), accent themes (Cyan/Amber/Emerald/Purple),
+  hero "Continue playing", carousels, grid with covers/badges, portrait bottom bar (Library/Files/Control/Game Boost) + landscape/tablet Navigation Rail + split-pane,
+  shimmer/skeleton, haptics, reduced animations under Boost, RU/EN (`values/strings.xml` + `values-ru/strings.xml`, default RU).
+- All file work, parsing, hashing and backups run on `Dispatchers.IO` with progress and no ANR.
+
+## Build (GitHub Actions)
+
+Push to GitHub → Actions runs `.github/workflows/build-apk.yml` (ubuntu-latest, Temurin 17, Gradle cache,
+`./gradlew assembleDebug`) and uploads `app-debug.apk`. Push a tag `v*` to publish a GitHub Release with the APK.
+
+## Structure
+
+```
+.github/workflows/build-apk.yml
+app/src/main/AndroidManifest.xml
+app/src/main/java/com/pcdeck/
+  MainActivity.kt, PCDeckApp.kt
+  data/ (Models, ContainerManager, StorageAnalyzer, FileHub, BackendDetector, Parsers, BackupManager, SettingsStore)
+  control/ (ControlProfile, ControlOverlay, GamepadHandler)
+  boost/ (GameBoost, HudMonitor)
+  runner/ (GameRunner + RunnerActivity)
+  ui/theme/Theme.kt
+  ui/screens/ (Library, Files, Control, Boost, Settings, Tools)
+app/src/main/res/values/strings.xml, values-ru/strings.xml
+```
+
+## License
+
+MIT
