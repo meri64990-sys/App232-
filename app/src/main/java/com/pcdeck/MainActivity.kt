@@ -95,7 +95,7 @@ private fun PCDeckRoot(store: SettingsStore, onAccent: (String) -> Unit) {
         }
     }
 
-    fun openGame(name: String, mainFile: String, launchType: String, containerUri: String) {
+    val openGame: (String, String, String, String) -> Unit = { name, mainFile, launchType, containerUri ->
         val intent = Intent(context, RunnerActivity::class.java).apply {
             putExtra("game", name)
             putExtra("mainFile", mainFile)

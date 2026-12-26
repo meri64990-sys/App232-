@@ -124,7 +124,9 @@ fun HudMonitor(
             val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
                 status == BatteryManager.BATTERY_STATUS_FULL
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) pm?.thermalStatus ?: 0 else 0
+            val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try { pm?.javaClass?.getMethod("getThermalStatus")?.invoke(pm) as? Int ?: 0 } catch (_: Exception) { 0 }
+            } else 0
             state = state.copy(
                 ramUsedMb = usedMb, ramTotalMb = totalMb,
                 batteryTempC = tempC, charging = charging,

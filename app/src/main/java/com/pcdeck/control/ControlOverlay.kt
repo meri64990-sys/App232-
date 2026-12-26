@@ -80,7 +80,7 @@ fun ControlOverlay(
                 button = btn,
                 haptic = profile.haptic,
                 onKey = onKey,
-                modifier = Modifier.offset(x = (px - btn.size / 2).toDp(), y = (py - btn.size / 2).toDp())
+                modifier = Modifier.offset(x = (px - btn.size / 2).dp, y = (py - btn.size / 2).dp)
             )
         }
         // Quick Wheel button (top-right)

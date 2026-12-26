@@ -92,7 +92,11 @@ object GameBoost {
     fun thermalStatus(context: Context): Int {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             ?: return -1
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) pm.thermalStatus else -1
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                pm.javaClass.getMethod("getThermalStatus").invoke(pm) as? Int ?: 0
+            } catch (_: Exception) { 0 }
+        } else -1
     }
 
     fun thermalLabel(status: Int): String = when (status) {

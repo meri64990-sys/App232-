@@ -14,7 +14,7 @@ class StorageAnalyzer(private val context: Context) {
             val root = DocumentFile.fromTreeUri(context, Uri.parse(rootUri)) ?: return@withContext emptyList()
             val byHash = mutableMapOf<String, MutableList<String>>()
             val sizeByHash = mutableMapOf<String, Long>()
-            fun walk(d: DocumentFile, path: String) {
+            suspend fun walk(d: DocumentFile, path: String) {
                 for (c in d.listFiles()) {
                     val p = if (path.isEmpty()) (c.name ?: "") else "$path/${c.name}"
                     if (c.isDirectory) walk(c, p) else {
