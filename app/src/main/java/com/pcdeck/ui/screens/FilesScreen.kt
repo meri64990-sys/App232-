@@ -2,6 +2,9 @@ package com.pcdeck.ui.screens
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,16 +105,34 @@ fun FilesScreen(
             label = { Text(tr("Search files…")) }, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("all" to "All", "games" to "Games", "docs" to "Docs", "configs" to "Configs", "archives" to "Archives", "media" to "Media", "system" to "System").forEach { (id, label) ->
-                TextButton(onClick = {
-                    category = id
-                    if (id != "all") {
-                        scope.launch {
-                            entries = hub.search(storageUri, query, id)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf("all" to "All", "games" to "Games", "docs" to "Docs", "configs" to "Configs", "archives" to "Archives", "media" to "Media", "system" to "System")) { (id, label) ->
+                val active = category == id
+                val accent = MaterialTheme.colorScheme.primary
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (active) accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f))
+                        .border(
+                            1.dp,
+                            if (active) accent.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            category = id
+                            if (id != "all") {
+                                scope.launch { entries = hub.search(storageUri, query, id) }
+                            } else scope.launch { load(currentUri) }
                         }
-                    } else scope.launch { load(currentUri) }
-                }) { Text(if (category == id) "● $label" else "○ $label") }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        label,
+                        color = if (active) accent else Color.White.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -133,7 +154,14 @@ fun FilesScreen(
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(filtered) { e ->
                 Row(
-                    Modifier.fillMaxWidth().background(SurfaceCard, RoundedCornerShape(10.dp))
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(Color(0xFF161B24), Color(0xFF11151D))
+                            )
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
                         .clickable {
                             if (e.isDirectory) {
                                 currentUri = e.uriString
@@ -146,11 +174,28 @@ fun FilesScreen(
                         }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (e.isDirectory) "📁 ${e.name}" else "📄 ${e.name}", color = Color.White, fontWeight = FontWeight.Bold)
+                    Box(
+                        Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
-                            "${formatBytes(e.sizeBytes)} · ${e.mimeType ?: ""}",
-                            color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
+                            if (e.isDirectory) "▣" else (e.name.substringAfterLast('.', "").uppercase().take(3).ifEmpty { "FIL" }),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.padding(6.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 14.sp)
+                        Text(
+                            formatBytes(e.sizeBytes) + " · " + (e.mimeType ?: ""),
+                            color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp
                         )
                     }
                     TextButton(onClick = {
