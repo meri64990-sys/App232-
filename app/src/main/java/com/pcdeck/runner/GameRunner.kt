@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -392,59 +394,104 @@ private fun TextRunner(gameName: String, mainFile: String, containerUri: String)
     }
 }
 
+private fun renderPdfPage(
+    r: android.graphics.pdf.PdfRenderer,
+    pageIndex: Int,
+    zoom: Float
+): android.graphics.Bitmap? {
+    if (pageIndex < 0 || pageIndex >= r.pageCount) return null
+    val pg = r.openPage(pageIndex)
+    val w = (pg.width * zoom).toInt().coerceIn(1, 4096)
+    val h = (pg.height * zoom).toInt().coerceIn(1, 4096)
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    bmp.eraseColor(android.graphics.Color.WHITE)
+    pg.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+    pg.close()
+    return bmp
+}
+
 @Composable
 private fun PdfRunner(gameName: String, mainFile: String, containerUri: String) {
     val context = LocalContext.current
     var page by remember { mutableIntStateOf(0) }
     var pageCount by remember { mutableIntStateOf(0) }
     var zoom by remember { mutableStateOf(1f) }
-    var renderer by remember { mutableStateOf<android.graphics.pdf.PdfRenderer?>(null) }
     var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var renderer by remember { mutableStateOf<android.graphics.pdf.PdfRenderer?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(gameName) {
         withContext(Dispatchers.IO) {
-            val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
-                context, Uri.parse(containerUri)
-            )
-            val appDir = root?.findFile("app")
-            val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
-            val target = f ?: appDir?.listFiles()?.firstOrNull {
-                (it.name ?: "").endsWith(".pdf", ignoreCase = true)
-            }
-            if (target != null) {
-                val fd = context.contentResolver.openFileDescriptor(target.uri, "r")
-                if (fd != null) {
-                    val r = android.graphics.pdf.PdfRenderer(fd)
-                    renderer = r
-                    pageCount = r.pageCount
-                    renderPage(r, page, zoom)
+            runCatching {
+                val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(
+                    context, Uri.parse(containerUri)
+                )
+                val appDir = root?.findFile("app")
+                val f = if (mainFile.isNotEmpty()) appDir?.findFile(mainFile) else null
+                val target = f ?: appDir?.listFiles()?.firstOrNull {
+                    (it.name ?: "").endsWith(".pdf", ignoreCase = true)
                 }
+                if (target == null) {
+                    error = "PDF not found in app/"
+                    return@runCatching
+                }
+                val fd = context.contentResolver.openFileDescriptor(target.uri, "r")
+                if (fd == null) {
+                    error = "Cannot open PDF"
+                    return@runCatching
+                }
+                val r = android.graphics.pdf.PdfRenderer(fd)
+                renderer = r
+                pageCount = r.pageCount
+                bitmap = renderPdfPage(r, 0, 1f)
+            }.onFailure { error = it.message ?: "PDF error" }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { renderer?.close() }
+            renderer = null
+            bitmap = null
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = {
+                if (page > 0) {
+                    page--
+                    renderer?.let { bitmap = renderPdfPage(it, page, zoom) }
+                }
+            }) { Text("Prev") }
+            Text(
+                text = "Page ${page + 1} / $pageCount",
+                color = Color.White,
+                modifier = Modifier.padding(12.dp)
+            )
+            Button(onClick = {
+                if (page < pageCount - 1) {
+                    page++
+                    renderer?.let { bitmap = renderPdfPage(it, page, zoom) }
+                }
+            }) { Text("Next") }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Zoom", color = Color.White, modifier = Modifier.padding(12.dp))
+            Slider(
+                value = zoom,
+                onValueChange = { zoom = it },
+                valueRange = 0.5f..3f,
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = { renderer?.let { bitmap = renderPdfPage(it, page, zoom) } }) {
+                Text("Apply")
             }
         }
-    }
-    fun renderPage(r: android.graphics.pdf.PdfRenderer, p: Int, z: Float) {
-        if (p !in 0 until r.pageCount) return
-        val pg = r.openPage(p)
-        val w = (pg.width * z).toInt().coerceAtLeast(1)
-        val h = (pg.height * z).toInt().coerceAtLeast(1)
-        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        pg.render(bmp, null, null, pg.rect)
-        pg.close()
-        bitmap = bmp
-    }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row {
-            Button(onClick = { if (page > 0) { page--; renderer?.let { renderPage(it, page, zoom) } } }) { Text("Prev") }
-            Text("Page ${page + 1} / $pageCount", color = Color.White, modifier = Modifier.padding(12.dp))
-            Button(onClick = { if (page < pageCount - 1) { page++; renderer?.let { renderPage(it, page, zoom) } } }) { Text("Next") }
-        }
-        Row {
-            Text("Zoom", color = Color.White, modifier = Modifier.padding(12.dp))
-            Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 0.5f..3f, modifier = Modifier.weight(1f))
-            Button(onClick = { renderer?.let { renderPage(it, page, zoom) } }) { Text("Apply") }
-        }
+        error?.let { Text(it, color = Color(0xFFFF6B6B), modifier = Modifier.padding(8.dp)) }
         bitmap?.let {
             androidx.compose.foundation.Image(
-                bitmap = androidx.compose.ui.graphics.asImageBitmap(it),
+                bitmap = it.asImageBitmap(),
                 contentDescription = "PDF page",
                 modifier = Modifier.fillMaxSize()
             )
@@ -491,7 +538,7 @@ private fun MediaRunner(gameName: String, mainFile: String, containerUri: String
         }
         bmp?.let {
             androidx.compose.foundation.Image(
-                bitmap = androidx.compose.ui.graphics.asImageBitmap(it),
+                bitmap = it.asImageBitmap(),
                 contentDescription = "Image",
                 modifier = Modifier.fillMaxSize()
             )
