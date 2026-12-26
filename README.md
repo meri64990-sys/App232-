@@ -7,9 +7,23 @@ Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35.
 
 ## ⬇️ Download APK (ready build)
 
-**[app-debug.apk — v1.2.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.2.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.2.0)
+**[app-debug.apk — v1.3.0 (direct link)](https://github.com/meri64990-sys/App232-/releases/download/v1.3.0/app-debug.apk)** · [release page](https://github.com/meri64990-sys/App232-/releases/tag/v1.3.0)
 
 Built by GitHub Actions (`assembleDebug`, Temurin 17, Gradle 8.7, AGP 8.5.2, Kotlin 2.0.20), ~17.5 MB.
+
+### What's new in 1.3.0
+
+- **Updates install over the app — no uninstalling.** A stable key (`keystore/pcdeck-release.p12`) now signs
+  debug and release builds, the package id is the same for both, and CI **fails** when the APK signature
+  differs from the expected SHA-256 (`53:8C:D9…:37:84`). Games, containers, saves and settings survive updates.
+- **In-app updater** (Settings → Updates): reads the GitHub release feed, shows the version and APK size,
+  downloads with a progress bar and opens the system installer — no browser, no manual file hunting.
+- **Runtime center**: Winlator, GameHub, Termux:X11+Wine, RetroArch, PPSSPP, Dolphin, Moonlight with live
+  detection, one-tap install (Play Store search) and "Open" for installed ones. Android cannot execute Windows
+  binaries itself, so PC Deck detects, installs and hands the game to a real runtime instead of faking it.
+- **Redesigned HUD**: compact glass overlay, colour-coded FPS (green/amber/red), 1% low, frametime sparkline
+  with rounded bars, RAM in GB, battery °C with charge state, thermal warning; drag to move, tap to collapse.
+- **File Hub redesign**: glass file rows with extension chips and accent category pills.
 
 ### What's new in 1.2.0
 
