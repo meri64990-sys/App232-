@@ -68,6 +68,7 @@ import com.pcdeck.ui.screens.FilesScreen
 import com.pcdeck.ui.screens.LibraryScreen
 import com.pcdeck.ui.screens.SettingsScreen
 import com.pcdeck.ui.theme.BgDeep
+import com.pcdeck.ui.theme.DeckBackground
 import com.pcdeck.ui.theme.PCDeckTheme
 import com.pcdeck.ui.theme.SurfaceCard
 import com.pcdeck.ui.tr
@@ -159,7 +160,8 @@ private fun PCDeckRoot(
         context.startActivity(intent)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(BgDeep)) {
+    DeckBackground {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val isWide = maxWidth > 840.dp || maxHeight < 480.dp
         val insets = if (fullscreen) WindowInsets(0, 0, 0, 0) else WindowInsets.systemBars
 
@@ -197,7 +199,7 @@ private fun PCDeckRoot(
             }
         } else {
             Scaffold(
-                containerColor = BgDeep,
+                containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     NavigationBar(
@@ -242,6 +244,7 @@ private fun PCDeckRoot(
                 }
             }
         }
+    }
     }
 }
 

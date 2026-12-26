@@ -89,6 +89,8 @@ class ContainerManager(private val context: Context, private val store: Settings
                     type = o.optString("type", "game"),
                     launchType = o.optString("launchType", "html"),
                     mainFile = o.optString("mainFile", ""),
+                    exePath = o.optString("exePath", ""),
+                    backendPackage = o.optString("backendPackage", ""),
                     poster = o.optString("poster", ""),
                     dlc = toList(o.optJSONArray("dlc")),
                     mods = toList(o.optJSONArray("mods")),
@@ -112,6 +114,8 @@ class ContainerManager(private val context: Context, private val store: Settings
             o.put("type", m.type)
             o.put("launchType", m.launchType)
             o.put("mainFile", m.mainFile)
+            o.put("exePath", m.exePath)
+            o.put("backendPackage", m.backendPackage)
             o.put("poster", m.poster)
             o.put("dlc", JSONArray(m.dlc))
             o.put("mods", JSONArray(m.mods))
@@ -338,6 +342,62 @@ class ContainerManager(private val context: Context, private val store: Settings
         val targetDir = gamesDir()?.findFile(containerName)?.findFile(sub) ?: return@withContext false
         copyRecursively(src, targetDir)
         true
+    }
+
+    /**
+     * Unpacks a zip that already sits in `<container>/app` into the same folder, preserving the
+     * inner directory tree. This is what turns "I dropped a game archive" into a real game folder.
+     */
+    suspend fun extractZipIntoApp(containerName: String, zipFileName: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val appDir = gamesDir()?.findFile(containerName)?.findFile("app")
+                ?: return@withContext false
+            val zipDoc = appDir.findFile(zipFileName) ?: return@withContext false
+            val stream = context.contentResolver.openInputStream(zipDoc.uri)
+                ?: return@withContext false
+            try {
+                stream.use { input ->
+                    java.util.zip.ZipInputStream(input).use { zip ->
+                        var entry = zip.nextEntry
+                        var guard = 0
+                        while (entry != null && guard < 20000) {
+                            guard++
+                            val raw = entry.name.replace('\\', '/')
+                            if (raw.isNotBlank() && !raw.startsWith("__MACOSX") && !raw.contains("../")) {
+                                val parts = raw.split('/').filter { it.isNotBlank() && it != "." }
+                                if (parts.isNotEmpty()) {
+                                    var dir = appDir
+                                    var failed = false
+                                    for (i in 0 until parts.size - 1) {
+                                        val next = dir.findFile(parts[i]) ?: dir.createDirectory(parts[i])
+                                        if (next == null) { failed = true; break }
+                                        dir = next
+                                    }
+                                    if (!failed && !entry.isDirectory) {
+                                        val fileName = parts.last()
+                                        val created = dir.createFile(guessMime(fileName), fileName)
+                                        if (created != null) {
+                                            context.contentResolver.openOutputStream(created.uri)?.use { out ->
+                                                zip.copyTo(out)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            zip.closeEntry()
+                            entry = zip.nextEntry
+                        }
+                    }
+                }
+                zipDoc.delete()
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+    suspend fun appFolderUri(containerName: String): Uri? = withContext(Dispatchers.IO) {
+        gamesDir()?.findFile(containerName)?.findFile("app")?.uri
     }
 
     suspend fun setPoster(containerName: String, sourceUri: Uri): Boolean =

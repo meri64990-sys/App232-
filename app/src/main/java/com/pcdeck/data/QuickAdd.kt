@@ -123,15 +123,45 @@ object QuickAdd {
         val container = uniqueName(manager, baseName)
         if (!manager.createContainer(container, kind.type, kind.launchType)) return@withContext null
         val stored = manager.importFileNamed(container, "app", uri, fileName) ?: return@withContext null
+
+        var launchType = kind.launchType
+        var exePath = ""
+
+        // A game archive is unpacked right away, so the launcher can find the real .exe inside.
+        if (extensionOf(stored) == "zip" && !zipHasIndex(context, uri)) {
+            manager.extractZipIntoApp(container, stored)
+            val containerUri = manager.listContainers().firstOrNull { it.name == container }?.uriString
+            val entries = if (containerUri != null) PcLaunch.scanExecutables(context, containerUri) else emptyList()
+            val exe = entries.firstOrNull()
+            if (exe != null) {
+                exePath = exe.path
+                launchType = "external"
+            } else {
+                launchType = "archive"
+            }
+        }
+
+        val backend = pickBackend(context, exePath.ifEmpty { stored })
+
         manager.updateManifestByName(container) { m ->
             m.copy(
                 type = kind.type,
-                launchType = kind.launchType,
+                launchType = launchType,
                 mainFile = stored,
-                lastPlayedMs = 0L
+                exePath = exePath,
+                backendPackage = backend
             )
         }
         container
+    }
+
+    /** First installed runtime that can take this kind of file (Winlator, GameHub, …). */
+    fun pickBackend(context: Context, fileName: String): String {
+        val preferred = PcLaunch.preferredBackends(fileName)
+        val installed = BackendDetector(context).backends().filter { it.installed }
+        return installed.firstOrNull { b -> preferred.any { it == b.id.lowercase() } }?.packageName
+            ?: installed.firstOrNull()?.packageName
+            ?: ""
     }
 
     /** Adds a whole picked folder as a container (`app/` gets the full tree). */

@@ -197,6 +197,23 @@ object L10n {
         "Hide" to "Скрыть",
         "Show" to "Показать",
         "Archive without index.html — browse the contents or unpack it in File Hub." to "Архив без index.html — смотри содержимое или распакуй его в Файлах.",
+        "PC launch" to "ПК-запуск",
+        "via installed runtime" to "через установленный рантайм",
+        "Drop .exe / .zip / .iso / a game folder — PC Deck unpacks it, finds the executable and hands it to the runtime." to "Кидай .exe / .zip / .iso / папку игры — PC Deck распакует, найдёт exe и передаст его рантайму.",
+        "Storage" to "Хранилище",
+        "Open a game card to see its storage breakdown" to "Открой карточку игры, чтобы увидеть разбивку хранилища",
+        "Add your first PC game" to "Добавь первую ПК-игру",
+        "Three steps, no setup wizard" to "Три шага, без мастеров настройки",
+        "Pick a game file (.exe, .zip, .iso, .html, .pdf…) or a whole folder" to "Выбери файл игры (.exe, .zip, .iso, .html, .pdf…) или целую папку",
+        "PC Deck unpacks it, builds app/dlc/mods/configs/saves and finds the executable" to "PC Deck распакует её, создаст app/dlc/mods/configs/saves и найдёт исполняемый файл",
+        "Play from the big button — PC games go to Winlator, built-in runners open the rest" to "Запускай большой кнопкой — ПК-игры уходят в Winlator, остальное открывают встроенные раннеры",
+        "or a folder" to "или папку",
+        "Not installed" to "Не установлено",
+        "PC Deck finds the executable and hands it to an installed runtime." to "PC Deck находит exe и передаёт его установленному рантайму.",
+        "No .exe / .iso found in app/ yet — add a game archive or folder." to "В app/ пока нет .exe / .iso — добавь архив или папку игры.",
+        "Runtime" to "Рантайм",
+        "Launch via runtime" to "Запустить через рантайм",
+        "Your device" to "Твоё устройство",
     )
 }
 

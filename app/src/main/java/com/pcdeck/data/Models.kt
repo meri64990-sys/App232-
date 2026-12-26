@@ -6,6 +6,8 @@ data class ContainerManifest(
     val type: String = "game",
     val launchType: String = "html",
     val mainFile: String = "",
+    val exePath: String = "",
+    val backendPackage: String = "",
     val poster: String = "",
     val dlc: List<String> = emptyList(),
     val mods: List<String> = emptyList(),
