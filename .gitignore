@@ -9,3 +9,6 @@ build/
 .cxx
 *.apk
 *.aab
+
+# local full-source dump (generated)
+PC_DECK_FULL_SOURCE.md
