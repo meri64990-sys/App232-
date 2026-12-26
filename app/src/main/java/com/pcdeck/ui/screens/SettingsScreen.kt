@@ -63,6 +63,11 @@ fun SettingsScreen(
     var reduceAnim by remember { mutableStateOf(store.reduceAnimations) }
     var autoBackup by remember { mutableStateOf(store.autoBackupSaves) }
     var backupLimit by remember { mutableStateOf(store.backupLimit) }
+    val msgServerDown = tr("Could not reach the update server")
+    val msgNewVersion = tr("New version available")
+    val msgLatest = tr("You are on the latest version")
+    val msgOpening = tr("Opening installer…")
+    val msgDownloadFailed = tr("Download failed — opening release page")
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -95,13 +100,13 @@ fun SettingsScreen(
                                     val latest = UpdateManager.latestRelease()
                                     checking = false
                                     if (latest == null) {
-                                        updateNote = tr("Could not reach the update server")
+                                        updateNote = msgServerDown
                                     } else if (UpdateManager.isNewer(latest.version, "1.3.0")) {
                                         updateInfo = latest
-                                        updateNote = tr("New version available") + ": " + latest.version
+                                        updateNote = msgNewVersion + ": " + latest.version
                                     } else {
                                         updateInfo = null
-                                        updateNote = tr("You are on the latest version")
+                                        updateNote = msgLatest
                                     }
                                 }
                             },
@@ -137,14 +142,14 @@ fun SettingsScreen(
                                     }
                                     downloading = false
                                     if (file != null) {
-                                        updateNote = tr("Opening installer…")
+                                        updateNote = msgOpening
                                         try {
                                             UpdateManager.installApk(context, file)
                                         } catch (_: Exception) {
                                             UpdateManager.openPage(context, info.pageUrl)
                                         }
                                     } else {
-                                        updateNote = tr("Download failed — opening release page")
+                                        updateNote = msgDownloadFailed
                                         UpdateManager.openPage(context, info.pageUrl)
                                     }
                                 }
