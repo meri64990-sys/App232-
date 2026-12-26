@@ -40,6 +40,7 @@ import com.pcdeck.control.GamepadHandler
 import com.pcdeck.data.ContainerManager
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.ui.tr
+import com.pcdeck.ui.theme.ScreenTitle
 import com.pcdeck.ui.theme.SurfaceCard
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -77,7 +78,7 @@ fun ControlScreen(store: SettingsStore, manager: ContainerManager, storageUri: S
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text(tr("Control Mapper"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            ScreenTitle(tr("Control Mapper"), tr("Multitouch joystick, trackpad, gyro, macros"))
             Text(
                 "Multitouch: stick + camera + buttons without sticking. WASD joystick, trackpad, gyro, macros, Quick Wheel.",
                 color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp

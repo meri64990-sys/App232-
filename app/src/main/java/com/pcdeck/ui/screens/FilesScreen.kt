@@ -41,6 +41,7 @@ import com.pcdeck.data.FileHub
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.data.formatBytes
 import com.pcdeck.ui.tr
+import com.pcdeck.ui.theme.ScreenTitle
 import com.pcdeck.ui.theme.SurfaceCard
 import kotlinx.coroutines.launch
 
@@ -94,7 +95,7 @@ fun FilesScreen(
     val filtered = if (query.isBlank()) entries else entries.filter { it.name.contains(query, ignoreCase = true) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text(tr("File Hub"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        ScreenTitle(tr("File Hub"), tr("Everything inside PCDeck/"))
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = query, onValueChange = { query = it },

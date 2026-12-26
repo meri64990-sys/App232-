@@ -1,6 +1,7 @@
 package com.pcdeck.ui.screens
 
 import com.pcdeck.ui.tr
+import com.pcdeck.ui.theme.ScreenTitle
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -120,8 +121,7 @@ fun BoostScreen(store: SettingsStore, manager: ContainerManager, storageUri: Str
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text(tr("Game Boost"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(tr("Per-game profiles. Resolution scale works without root/ADB via WebView buffer scaling."), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+            ScreenTitle(tr("Game Boost"), tr("Per-game profiles · works without root or ADB"))
         }
         item {
             Card(

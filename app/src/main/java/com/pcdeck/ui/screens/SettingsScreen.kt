@@ -1,6 +1,7 @@
 package com.pcdeck.ui.screens
 
 import com.pcdeck.ui.tr
+import com.pcdeck.ui.theme.ScreenTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,7 +50,7 @@ fun SettingsScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text(tr("Settings"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            ScreenTitle(tr("Settings"))
         }
         item {
             Text(tr("Accent theme"), color = Color.White, fontWeight = FontWeight.Bold)
@@ -108,7 +109,7 @@ fun SettingsScreen(
                 color = Color.White.copy(alpha = 0.8f)
             )
             Spacer(Modifier.height(8.dp))
-            Text(tr("Version 1.1.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Version 1.2.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
     }
 }

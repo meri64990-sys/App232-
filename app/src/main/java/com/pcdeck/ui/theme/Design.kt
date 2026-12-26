@@ -165,3 +165,21 @@ fun AccentChip(text: String, accent: Color = MaterialTheme.colorScheme.primary) 
         Text(text, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
+
+/** Consistent screen title used by every tab: tiny wordmark + oversized title. */
+@Composable
+fun ScreenTitle(title: String, subtitle: String? = null) {
+    androidx.compose.foundation.layout.Column {
+        Text(
+            "PC DECK",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 3.sp
+        )
+        Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+        if (subtitle != null) {
+            Text(subtitle, color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp)
+        }
+    }
+}

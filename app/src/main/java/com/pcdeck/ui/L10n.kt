@@ -191,7 +191,7 @@ object L10n {
         "tables" to "таблиц",
         "PC binary — launched through a real backend on this device. No fake x86_64 execution." to "ПК-бинарник — запускается через реальный бэкенд на устройстве. Без имитации x86_64.",
         "No PC backend installed. Install Winlator / GameHub / RetroArch and try again." to "ПК-бэкенд не установлен. Установи Winlator / GameHub / RetroArch и попробуй снова.",
-        "Version 1.1.0 · minSdk 26 · targetSdk 35" to "Версия 1.1.0 · minSdk 26 · targetSdk 35",
+        "Version 1.2.0 · minSdk 26 · targetSdk 35" to "Версия 1.1.0 · minSdk 26 · targetSdk 35",
         "Nothing added" to "Ничего не добавлено",
         "Added" to "Добавлено",
         "Hide" to "Скрыть",
@@ -214,6 +214,9 @@ object L10n {
         "Runtime" to "Рантайм",
         "Launch via runtime" to "Запустить через рантайм",
         "Your device" to "Твоё устройство",
+        "Per-game profiles · works without root or ADB" to "Профили для каждой игры · без root и ADB",
+        "Multitouch joystick, trackpad, gyro, macros" to "Мультитач-джойстик, трекпад, гироскоп, макросы",
+        "Everything inside PCDeck/" to "Всё внутри PCDeck/",
     )
 }
 
