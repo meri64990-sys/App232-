@@ -63,6 +63,11 @@ fun SettingsScreen(
     var reduceAnim by remember { mutableStateOf(store.reduceAnimations) }
     var autoBackup by remember { mutableStateOf(store.autoBackupSaves) }
     var backupLimit by remember { mutableStateOf(store.backupLimit) }
+    val currentVersion = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.3.0"
+        } catch (_: Exception) { "1.3.0" }
+    }
     val msgServerDown = tr("Could not reach the update server")
     val msgNewVersion = tr("New version available")
     val msgLatest = tr("You are on the latest version")
@@ -83,7 +88,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        tr("Installed version") + ": 1.3.0",
+                        tr("Installed version") + ": " + currentVersion,
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -101,7 +106,7 @@ fun SettingsScreen(
                                     checking = false
                                     if (latest == null) {
                                         updateNote = msgServerDown
-                                    } else if (UpdateManager.isNewer(latest.version, "1.3.0")) {
+                                    } else if (UpdateManager.isNewer(latest.version, currentVersion)) {
                                         updateInfo = latest
                                         updateNote = msgNewVersion + ": " + latest.version
                                     } else {
@@ -223,7 +228,7 @@ fun SettingsScreen(
                 color = Color.White.copy(alpha = 0.8f)
             )
             Spacer(Modifier.height(8.dp))
-            Text(tr("Version 1.3.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Version") + " " + currentVersion + " · minSdk 26 · targetSdk 35", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
     }
 }

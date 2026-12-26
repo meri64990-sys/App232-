@@ -234,6 +234,7 @@ object L10n {
         "Download failed — opening release page" to "Загрузка не удалась — открываю страницу релиза",
         "HOT" to "НАГРЕВ",
         "Version 1.3.0 · minSdk 26 · targetSdk 35" to "Версия 1.3.0 · minSdk 26 · targetSdk 35",
+        "Version" to "Версия",
     )
 }
 
