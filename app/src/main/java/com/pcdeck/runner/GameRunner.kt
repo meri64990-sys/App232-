@@ -44,6 +44,7 @@ import com.pcdeck.data.ContainerManager
 import com.pcdeck.data.SettingsStore
 import com.pcdeck.ui.theme.PCDeckTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipInputStream
@@ -101,7 +102,7 @@ fun RunnerScreen(
             try { profile = ControlProfile.fromJson(saved) } catch (_: Exception) { }
         }
         val boost = store.boostJson(gameName)
-        if (!boost.isNull) {
+        if (boost.length() > 0) {
             renderScale = boost.optInt("renderScale", 100)
             fpsLimit = boost.optInt("fpsLimit", 0)
         }
