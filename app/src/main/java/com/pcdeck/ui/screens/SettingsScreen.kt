@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,6 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pcdeck.data.SettingsStore
+import com.pcdeck.data.UpdateInfo
+import com.pcdeck.data.UpdateManager
+import com.pcdeck.data.formatBytes
+import com.pcdeck.ui.theme.GlassSurface
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.LinearProgressIndicator
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.pcdeck.ui.L10n
 import com.pcdeck.ui.LocalLang
 
@@ -43,6 +53,12 @@ fun SettingsScreen(
     val context = LocalContext.current
     var accent by remember { mutableStateOf(store.accent) }
     val lang = LocalLang.current
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0f) }
+    var updateNote by remember { mutableStateOf("") }
     var haptic by remember { mutableStateOf(store.hapticEnabled) }
     var reduceAnim by remember { mutableStateOf(store.reduceAnimations) }
     var autoBackup by remember { mutableStateOf(store.autoBackupSaves) }
@@ -51,6 +67,99 @@ fun SettingsScreen(
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             ScreenTitle(tr("Settings"))
+        }
+        item {
+            GlassSurface(Modifier.fillMaxWidth(), accent = MaterialTheme.colorScheme.primary) {
+                Column(Modifier.padding(18.dp)) {
+                    Text(
+                        tr("Updates"),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        tr("Installed version") + ": 1.3.0",
+                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        tr("Updates install over the current app — games, saves and settings stay."),
+                        color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = {
+                                checking = true
+                                updateNote = ""
+                                scope.launch {
+                                    val latest = UpdateManager.latestRelease()
+                                    checking = false
+                                    if (latest == null) {
+                                        updateNote = tr("Could not reach the update server")
+                                    } else if (UpdateManager.isNewer(latest.version, "1.3.0")) {
+                                        updateInfo = latest
+                                        updateNote = tr("New version available") + ": " + latest.version
+                                    } else {
+                                        updateInfo = null
+                                        updateNote = tr("You are on the latest version")
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text(if (checking) tr("Checking…") else tr("Check for updates")) }
+                    }
+                    if (downloading) {
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    updateNote.takeIf { it.isNotEmpty() }?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                    }
+                    updateInfo?.let { info ->
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            info.notes.take(240),
+                            color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                downloading = true
+                                progress = 0f
+                                scope.launch {
+                                    val file = UpdateManager.downloadApk(context, info.apkUrl) { p ->
+                                        progress = p
+                                    }
+                                    downloading = false
+                                    if (file != null) {
+                                        updateNote = tr("Opening installer…")
+                                        try {
+                                            UpdateManager.installApk(context, file)
+                                        } catch (_: Exception) {
+                                            UpdateManager.openPage(context, info.pageUrl)
+                                        }
+                                    } else {
+                                        updateNote = tr("Download failed — opening release page")
+                                        UpdateManager.openPage(context, info.pageUrl)
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                tr("Download and install") + " " + info.version +
+                                    (if (info.sizeBytes > 0) " · " + formatBytes(info.sizeBytes) else "")
+                            )
+                        }
+                    }
+                }
+            }
         }
         item {
             Text(tr("Accent theme"), color = Color.White, fontWeight = FontWeight.Bold)
@@ -109,7 +218,7 @@ fun SettingsScreen(
                 color = Color.White.copy(alpha = 0.8f)
             )
             Spacer(Modifier.height(8.dp))
-            Text(tr("Version 1.2.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(tr("Version 1.3.0 · minSdk 26 · targetSdk 35"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
         }
     }
 }

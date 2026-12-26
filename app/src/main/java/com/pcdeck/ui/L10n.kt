@@ -217,6 +217,23 @@ object L10n {
         "Per-game profiles · works without root or ADB" to "Профили для каждой игры · без root и ADB",
         "Multitouch joystick, trackpad, gyro, macros" to "Мультитач-джойстик, трекпад, гироскоп, макросы",
         "Everything inside PCDeck/" to "Всё внутри PCDeck/",
+        "Runtime center" to "Центр рантаймов",
+        "installed" to "установлено",
+        "Install" to "Установить",
+        "Open" to "Открыть",
+        "Updates" to "Обновления",
+        "Installed version" to "Установленная версия",
+        "Updates install over the current app — games, saves and settings stay." to "Обновления ставятся поверх приложения — игры, сейвы и настройки сохраняются.",
+        "Check for updates" to "Проверить обновление",
+        "Checking…" to "Проверяю…",
+        "Could not reach the update server" to "Не удалось связаться с сервером обновлений",
+        "New version available" to "Доступна новая версия",
+        "You are on the latest version" to "У тебя последняя версия",
+        "Download and install" to "Скачать и установить",
+        "Opening installer…" to "Открываю установщик…",
+        "Download failed — opening release page" to "Загрузка не удалась — открываю страницу релиза",
+        "HOT" to "НАГРЕВ",
+        "Version 1.3.0 · minSdk 26 · targetSdk 35" to "Версия 1.3.0 · minSdk 26 · targetSdk 35",
     )
 }
 

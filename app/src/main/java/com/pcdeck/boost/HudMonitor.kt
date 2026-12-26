@@ -10,6 +10,13 @@ import android.os.Build
 import android.os.PowerManager
 import android.view.Choreographer
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,41 +145,133 @@ fun HudMonitor(
         }
     }
 
+    val accent = Color(0xFF22D3EE)
+    var expanded by remember { mutableStateOf(true) }
+    var offset by remember { mutableStateOf(androidx.compose.ui.unit.IntOffset(0, 0)) }
+    val fpsColor = when {
+        state.fps >= 55 -> Color(0xFF34D399)
+        state.fps >= 35 -> Color(0xFFFBBF24)
+        else -> Color(0xFFF87171)
+    }
+    val tempColor = when {
+        state.batteryTempC >= 43 -> Color(0xFFF87171)
+        state.batteryTempC >= 38 -> Color(0xFFFBBF24)
+        else -> Color(0xFF34D399)
+    }
     Box(
         modifier = modifier
-            .background(Color(0xCC0B0D12), RoundedCornerShape(10.dp))
-            .padding(10.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HudItem("FPS", String.format("%.0f", state.fps))
-                HudItem("1% low", String.format("%.0f", state.low1Pct))
-                HudItem("Frame", String.format("%.1f ms", state.frametimeMs))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HudItem("RAM", "${state.ramUsedMb}/${state.ramTotalMb} MB")
-                HudItem("Batt", String.format("%.1f°C%s", state.batteryTempC, if (state.charging) " ⚡" else ""))
-                HudItem("Thermal", GameBoost.thermalLabel(state.thermal))
-            }
-            Canvas(Modifier.size(width = 220.dp, height = 36.dp)) {
-                if (frameTimes.isEmpty()) return@Canvas
-                val max = (frameTimes.maxOrNull() ?: 16.0).coerceAtLeast(16.0)
-                val step = size.width / frameTimes.size
-                for (i in frameTimes.indices) {
-                    val v = frameTimes[i]
-                    val h = (v / max * size.height).toFloat()
-                    drawRect(
-                        color = if (v > 33.0) Color(0xFFF87171) else if (v > 20.0) Color(0xFFFBBF24) else Color(0xFF34D399),
-                        topLeft = androidx.compose.ui.geometry.Offset(i * step, size.height - h),
-                        size = androidx.compose.ui.geometry.Size(step * 0.8f, h)
+            .offset { offset }
+            .clip(RoundedCornerShape(if (expanded) 18.dp else 22.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xE60E1218), Color(0xD90A0D12))
+                )
+            )
+            .border(
+                1.dp,
+                Color.White.copy(alpha = 0.10f),
+                RoundedCornerShape(if (expanded) 18.dp else 22.dp)
+            )
+            .pointerInput(Unit) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    offset = androidx.compose.ui.unit.IntOffset(
+                        offset.x + dragAmount.x.toInt(),
+                        offset.y + dragAmount.y.toInt()
                     )
                 }
             }
-            Text(tr("Frametime sparkline"),
-                color = Color.White.copy(alpha = 0.5f),
-                fontSize = 10.sp
-            )
+            .clickable { expanded = !expanded }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        if (!expanded) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(fpsColor)
+                )
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    String.format("%.0f", state.fps),
+                    color = fpsColor, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                )
+                Text(" fps", color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column {
+                        Text(
+                            String.format("%.0f", state.fps),
+                            color = fpsColor, fontSize = 22.sp, fontWeight = FontWeight.Black
+                        )
+                        Text("FPS", color = Color.White.copy(alpha = 0.45f), fontSize = 9.sp, letterSpacing = 1.sp)
+                    }
+                    Spacer(Modifier.size(14.dp))
+                    Column {
+                        Text(
+                            String.format("%.0f", state.low1Pct),
+                            color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text("1% LOW", color = Color.White.copy(alpha = 0.45f), fontSize = 9.sp, letterSpacing = 1.sp)
+                    }
+                    Spacer(Modifier.size(14.dp))
+                    Column {
+                        Text(
+                            String.format("%.1f", state.frametimeMs),
+                            color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text("MS", color = Color.White.copy(alpha = 0.45f), fontSize = 9.sp, letterSpacing = 1.sp)
+                    }
+                }
+                Canvas(Modifier.size(width = 172.dp, height = 30.dp)) {
+                    if (frameTimes.isEmpty()) return@Canvas
+                    val max = (frameTimes.maxOrNull() ?: 16.0).coerceAtLeast(20.0)
+                    val step = size.width / frameTimes.size
+                    for (i in frameTimes.indices) {
+                        val v = frameTimes[i]
+                        val h = (v / max * size.height).toFloat().coerceAtLeast(2f)
+                        drawRoundRect(
+                            color = if (v > 33.0) Color(0xFFF87171)
+                            else if (v > 20.0) Color(0xFFFBBF24) else accent,
+                            topLeft = androidx.compose.ui.geometry.Offset(i * step, size.height - h),
+                            size = androidx.compose.ui.geometry.Size(
+                                (step * 0.7f).coerceAtLeast(1.5f), h
+                            ),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5f)
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HudPill(
+                        String.format("%.0f°C", state.batteryTempC) + (if (state.charging) " ⚡" else ""),
+                        tempColor
+                    )
+                    HudPill(
+                        ((state.ramUsedMb / 1024.0)).let { String.format("%.1f", it) } + "/" +
+                            ((state.ramTotalMb / 1024.0)).let { String.format("%.0f", it) } + " GB",
+                        Color(0xFFA5B4FC)
+                    )
+                    if (state.thermal >= 2) {
+                        HudPill(tr("HOT"), Color(0xFFF87171))
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun HudPill(text: String, color: Color) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 7.dp, vertical = 2.dp)
+    ) {
+        Text(text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 

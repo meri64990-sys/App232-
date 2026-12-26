@@ -112,12 +112,14 @@ fun LibraryScreen(
     var duplicates by remember { mutableStateOf<List<com.pcdeck.data.DuplicateGroup>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
+    var runtimes by remember { mutableStateOf(com.pcdeck.data.Runtimes.detect(context)) }
     val haptics = rememberHaptics(store.hapticEnabled)
 
     suspend fun refresh() {
         loading = true
         containers = manager.listContainers()
         backends = BackendDetector(context).backends()
+        runtimes = com.pcdeck.data.Runtimes.detect(context)
         loading = false
     }
 
@@ -308,17 +310,26 @@ fun LibraryScreen(
                 }
             }
 
-            // ---------- backends ----------
+            // ---------- runtime center ----------
             item {
-                SectionHeader(title = tr("PC launch"), caption = tr("via installed runtime"))
+                SectionHeader(
+                    title = tr("Runtime center"),
+                    caption = runtimes.count { it.installed }.toString() + "/" + runtimes.size + " " + tr("installed")
+                )
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    backends.forEach { b ->
-                        BackendRow(
-                            label = b.label,
-                            installed = b.installed,
-                            onLaunch = { BackendDetector(context).launchBackend(b.packageName, null, null) }
+                    runtimes.forEach { rs ->
+                        RuntimeRow(
+                            title = rs.runtime.title,
+                            tagline = rs.runtime.tagline,
+                            handles = rs.runtime.handles,
+                            installed = rs.installed,
+                            onInstall = { com.pcdeck.data.Runtimes.install(context, rs.runtime) },
+                            onOpen = {
+                                val pkg = rs.installedPackage
+                                if (pkg != null) com.pcdeck.data.Runtimes.open(context, pkg)
+                            }
                         )
                     }
                     Text(
@@ -784,6 +795,68 @@ private fun AddTile(onAddFile: () -> Unit, onAddFolder: () -> Unit) {
                 color = accent, fontSize = 11.sp,
                 modifier = Modifier.clickable(onClick = onAddFolder)
             )
+        }
+    }
+}
+
+@Composable
+private fun RuntimeRow(
+    title: String,
+    tagline: String,
+    handles: String,
+    installed: Boolean,
+    onInstall: () -> Unit,
+    onOpen: () -> Unit
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    GlassSurface(Modifier.fillMaxWidth(), radius = 20, accent = if (installed) accent else Color(0xFF64748B)) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.linearGradient(
+                            if (installed) coverColors(title)
+                            else listOf(Color(0xFF1E293B), Color(0xFF0F172A))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    monogramFor(title),
+                    color = Color.White.copy(alpha = if (installed) 0.95f else 0.5f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (installed) Color(0xFF34D399) else Color.White.copy(alpha = 0.2f))
+                    )
+                }
+                Text(tagline, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
+                Text(handles, color = accent.copy(alpha = 0.8f), fontSize = 10.sp)
+            }
+            if (installed) {
+                Button(onClick = onOpen, shape = RoundedCornerShape(12.dp)) {
+                    Text(tr("Open"), fontSize = 12.sp)
+                }
+            } else {
+                Button(onClick = onInstall, shape = RoundedCornerShape(12.dp)) {
+                    Text(tr("Install"), fontSize = 12.sp)
+                }
+            }
         }
     }
 }

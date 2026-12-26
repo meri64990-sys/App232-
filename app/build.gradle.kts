@@ -12,19 +12,33 @@ android {
         applicationId = "com.pcdeck"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    signingConfigs {
+        // A committed, stable signing key: every new APK installs as an UPDATE over the previous one
+        // (no uninstalling, saves, containers and settings survive).
+        create("pcdeck") {
+            storeFile = rootProject.file("keystore/pcdeck-release.p12")
+            storePassword = "pcdeck2026"
+            keyAlias = "pcdeck"
+            keyPassword = "pcdeck2026"
+            storeType = "PKCS12"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("pcdeck")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
-            applicationIdSuffix = ".debug"
+            // Same package id as release and the same key -> debug APKs update each other in place.
+            signingConfig = signingConfigs.getByName("pcdeck")
         }
     }
 
