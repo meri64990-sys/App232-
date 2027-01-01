@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IME declaration: Russian and English subtypes.
+     supportsSwitchingToNextInputMethod=true lets the system "next IME"
+     affordance (globe icon in the system bar) cycle to other keyboards. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity=".MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/subtype_ru"
+        android:languageTag="ru"
+        android:imeSubtypeLocale="ru_RU"
+        android:isAsciiCapable="false" />
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/subtype_en"
+        android:languageTag="en"
+        android:imeSubtypeLocale="en_US"
+        android:isAsciiCapable="true" />
+</input-method>
