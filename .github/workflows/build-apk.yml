@@ -70,11 +70,13 @@ jobs:
       - name: Make wrapper executable
         run: chmod +x gradlew
 
-      - name: Build release APK
-        run: ./gradlew assembleRelease --stacktrace
+      # Debug APK is signed with the debug key, so the published asset is
+      # directly installable (a release build would be unsigned here).
+      - name: Build signed APK
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/app-release-unsigned.apk
+          files: app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
