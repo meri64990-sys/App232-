@@ -884,7 +884,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun drawPad(canvas: Canvas, now: Long) {
         val top = toolbarVisiblePx()
-        val bottom = height - bottomInsetPx
+        val bottom = (height - bottomInsetPx).toFloat()
         val bg = palette.keyBgSpecial
         bgPaint.color = bg
         canvas.drawRect(0f, top, width.toFloat(), bottom, bgPaint)
@@ -925,7 +925,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun drawClipboardPanel(canvas: Canvas, now: Long) {
         val top = toolbarVisiblePx()
-        val bottom = height - bottomInsetPx
+        val bottom = (height - bottomInsetPx).toFloat()
         panelPaint.color = palette.toolbarBg
         canvas.drawRect(0f, top, width.toFloat(), bottom, panelPaint)
         val padX = 10f * density
@@ -1888,11 +1888,6 @@ private fun easeOutCubic(t: Float): Float {
 }
 
 private fun easeOutBack(t: Float): Float {
-    val u = t - 1f
-    val s = 1.70158f
-    return 1f + (s + 1f) * u * u * u + s * u * u
-}
-eOutBack(t: Float): Float {
     val u = t - 1f
     val s = 1.70158f
     return 1f + (s + 1f) * u * u * u + s * u * u
